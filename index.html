@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#182431">
+<title>DJI Neo 2 · 故乡漫游模拟飞行</title>
+<style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
+:root{color-scheme:dark;--t:clamp(14px,2.05vmin,22px);--margin:max(3.3vw,env(safe-area-inset-left),env(safe-area-inset-right),14px);--pad:clamp(116px,32vmin,305px);--round:clamp(44px,7.5vmin,83px);--mint:#2de790;--fog:rgba(13,23,35,.55);--shadow:0 1px 4px #06102199;--top:max(2.3vh,env(safe-area-inset-top));--bottom:max(2.9vh,env(safe-area-inset-bottom))}
+html,body{background:#19232e;color:white;font:500 var(--t)/1.35 "Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;position:fixed;inset:0;margin:0;overflow:hidden;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+button,a{color:inherit;cursor:pointer;font:inherit;outline-offset:3px}
+button{display:inline-flex;background:none;align-items:center;justify-content:center;gap:.45em;border:0;padding:0;line-height:1.25;white-space:nowrap;transition:background .14s,transform .16s,opacity .2s}
+button:active{transform:scale(.94)}
+button:disabled{cursor:default;opacity:.42}
+svg{width:1.55em;height:1.55em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible;flex-shrink:0}
+#view,main,#shade,#crop,#grid,#radar,#overlay,#load,#flash,#map,#locator,#inspector{position:absolute;inset:0;width:100%;height:100%}
+#load{display:grid;place-content:center;text-align:center;background:#172330;z-index:1}
+#load span{font-size:2em;font-weight:700}
+#load p{color:#c4ced7}
+#shade{background:linear-gradient(to bottom,rgba(7,18,32,.46),transparent 17%,transparent 76%,rgba(8,15,24,.43)),radial-gradient(ellipse at 50% 46%,transparent 54%,#0002)}
+#grid{background:linear-gradient(to right,transparent 33.26%,#fff6 33.33%,transparent 33.4%,transparent 66.59%,#fff6 66.67%,transparent 66.74%),linear-gradient(to bottom,transparent 33.2%,#fff7 33.33%,transparent 33.45%,transparent 66.54%,#fff7 66.67%,transparent 66.78%)}
+body{background:#181818}
+#view,#crop,#grid{margin:auto}
+#format{position:absolute;top:108%;right:0;width:calc(var(--round)*1.27);text-align:center;font:600 .96em/1.3 "Segoe UI",Arial;text-shadow:0 1px 4px #000,0 0 8px #0008}
+.battery.low{color:#ffc248}.battery.empty{color:#ff6658}
+#powerCircle{stroke-linecap:butt}
+#flash{pointer-events:none;background:white;opacity:0}
+#hud{pointer-events:none;text-shadow:var(--shadow)}
+#hud button,#tilter,.stick{pointer-events:auto;text-shadow:inherit}
+#hud svg{filter:drop-shadow(0 1px 2px #0c1c325c)}
+#bar,#bottom,#camOps,#leftOps,#lens,#tilter{position:absolute;display:flex;align-items:center}
+#bar{top:var(--top);left:calc(var(--margin) - .5em);right:calc(var(--margin) - .4em);gap:1.12em;font-weight:600;z-index:3}
+#bar button{min-height:2.6em}
+#back,#more{width:2.7em}
+#back svg{width:1.85em;height:1.85em}
+.divider{height:1.4em;width:1px;background:#fff7}
+#device{font-size:1.27em;font-weight:650;letter-spacing:-.035em}
+#state{gap:.5em;font-size:1.06em}
+#state b{background:var(--mint);width:.57em;height:.57em;border-radius:100%;box-shadow:0 0 6px #1335454a}
+#state.danger b{background:#ff563d}
+#mode{font-size:.95em;gap:.34em}
+#mode svg,#sense .chev{width:.84em;height:.84em;stroke-width:2.6}
+.spacer{flex:1}
+.battery{position:relative;display:grid;place-items:center;width:2.42em;height:2.42em;font-weight:700;color:var(--mint);background:#0515216b;border-radius:50%}
+.battery span{font-size:.92em}
+.battery svg{position:absolute;width:100%;height:100%;transform:rotate(-90deg);stroke-width:3;stroke:#ffffff50}
+#powerCircle{stroke:currentColor}
+#timer{font:650 1.32em "Segoe UI",Arial;letter-spacing:.01em;margin-inline:-.36em -.15em}
+#bar .wifi{width:1.55em}
+#sense{gap:.4em}
+#sense span{font-size:.95em}
+#leftOps{left:calc(var(--margin) + 2.8vw);top:18.2%;flex-direction:column;font-weight:600;gap:.35em}
+.round{width:var(--round);height:var(--round);border-radius:50%;background:var(--fog);border:1px solid #fff6;backdrop-filter:blur(8px);box-shadow:0 2px 7px #0d162620}
+.round svg{width:57%;height:57%}
+
+#launchText{font-size:.95em;letter-spacing:.08em}
+#camOps{right:calc(var(--margin) + 1.3vw);top:15.2%;gap:1.14em}
+#shoot{width:calc(var(--round)*1.27);height:calc(var(--round)*1.27);border-radius:100%;background:#0002;box-shadow:0 0 6px #18223238;border:3px solid white}
+#shoot i{background:#ff3941;width:87%;height:87%;border-radius:100%;transition:all .19s}
+#shoot.running i{width:47%;height:47%;border-radius:15%}
+#shoot.photo i{background:white}
+#recLabel{position:absolute;top:110%;right:0;background:#e92739;border-radius:5px;padding:.2em .48em}
+#portrait.rotated svg{transform:rotate(90deg)}
+#lens{right:calc(var(--margin) + 2.8vw);top:32%}
+#zoom{font-size:1em;font-weight:600;width:calc(var(--round)*.77);height:calc(var(--round)*.77)}
+#tilter{right:max(1.6vw,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:2.7em;height:46vh;justify-content:center;border-radius:1em;cursor:ns-resize}
+#tilter.active{background:#0a142239}
+#handle{width:1.53em;height:3.92em;border-radius:.45em;background:#fdfdfdeb;color:#76818d;box-shadow:0 1px 6px #001a3354;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;position:absolute;top:50%;transform:translateY(-50%)}
+#handle svg{width:1.1em;height:1.1em;stroke-width:2.4;filter:none}
+#handle svg:first-child{transform:rotate(180deg)}
+#handle i{height:.67em;width:.9em;background:repeating-linear-gradient(to bottom,#8f98a1 0px,#8f98a1 1.6px,transparent 1.6px,transparent .265em)}
+#scale{position:absolute;width:.36em;height:100%;right:120%;opacity:0;transition:opacity .2s;background:repeating-linear-gradient(to bottom,#fff9 0px,#fff9 1px,transparent 1px,transparent 6px)}
+#tilter.active #scale{opacity:1}
+#degrees{position:absolute;right:1em;transform:translateY(-50%);font-weight:600;font-size:1.25em}
+.stick{position:absolute;top:69%;width:var(--pad);height:var(--pad);border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(#1722314d,#16253956 75%);border:1.35px solid #ffffff66;box-shadow:inset 0 0 2em #10233a1a;cursor:grab}
+#stickL{left:21%}#stickR{left:79%}
+.stick .direction{display:flex;position:absolute;white-space:nowrap;align-items:center;gap:calc(.043*var(--pad));font-size:calc(.063*var(--pad));font-weight:500;pointer-events:none;line-height:1.1}
+.direction.top,.direction.bottom{left:50%;transform:translateX(-50%);flex-direction:column}
+.direction.top{top:8%}.direction.bottom{bottom:8%;flex-direction:column-reverse}
+.direction.left,.direction.right{top:50%;transform:translateY(-50%)}
+.direction.left{left:7%}.direction.right{right:7%;flex-direction:row-reverse}
+.direction i{width:1.05em;height:.79em;background:#fff;clip-path:polygon(0 100%,50% 0,100% 100%);border-radius:18%}
+.direction.bottom i,.direction.bottom svg{transform:rotate(180deg)}
+.direction.left i{transform:rotate(-90deg)}
+.direction.right i{transform:rotate(90deg)}
+.direction.right svg{transform:scale(-1,1)}
+.direction svg{width:1.32em;height:1.32em}
+.stick::before,.knob{position:absolute;left:40.7%;top:40.7%;width:18.6%;height:18.6%;border-radius:50%;background:#fff3}
+.stick::before{content:""}
+.knob{border:1.4px solid #fffe;box-shadow:0 1px 5px #0004,inset 0 0 .55em #fff3;background:linear-gradient(145deg,#f0f3f7bc,#788694a6);pointer-events:none}
+.stick.active{border-color:#ffffffa6;cursor:grabbing}
+.stick.active .knob{border-color:white;background:linear-gradient(#ecf6faed,#afbdc9db)}
+.stick.active .direction{opacity:.74}
+.stick .arc{position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(from -33deg,transparent,#35fbd1 32deg,transparent 66deg);mask:radial-gradient(closest-side,transparent 96%,#000 98%);opacity:0}
+.stick.active .arc{opacity:1}
+#bottom{bottom:var(--bottom);left:var(--margin);right:var(--margin);gap:1.35em;align-items:flex-end}
+#miniBtn{position:relative;width:clamp(120px,19.5vmin,225px);aspect-ratio:1.63;overflow:hidden;border-radius:.65em;border:1px solid #fffc;box-shadow:0 1px 7px #0003}
+#mini{position:absolute;width:100%;height:100%;inset:0}
+#mapCaption{display:flex;align-items:center;justify-content:center;gap:.35em;position:absolute;inset:auto 0 0 0;background:linear-gradient(transparent,#041629e0);padding:1.06em .3em .42em;font-size:.8em}
+#mapCaption svg{width:1.23em;height:1.23em}
+#mapCaption b{font-weight:500}
+#meters{display:grid;gap:.11em;align-self:flex-end;letter-spacing:.006em}
+#meters div{display:flex;align-items:center;gap:.58em}
+#meters svg{width:1.28em;height:1.28em}
+#meters .right{transform:rotate(90deg)}
+#meters strong{font:650 1.57em "Segoe UI",Arial;min-width:2.85em}
+#meters span{font:600 1.22em "Segoe UI",Arial}
+#meters small{font-size:.87em;margin-left:.09em}
+#utils,#storage{display:flex;align-items:center;justify-content:end}
+#utils{gap:.68em}
+#utils button,#galleryBtn{width:2.48em;height:2.35em}
+#storage{gap:.27em;font-weight:650;font-size:1.14em;margin-top:.33em}
+#storage>svg{width:1.06em;height:1.06em}
+#galleryBtn{font-size:.8em;margin-right:.28em}
+#flightNotices{position:absolute;left:calc(var(--margin) + 4.2em);top:max(10.4%,calc(var(--top) + 3.3em));display:flex;flex-wrap:wrap;gap:.4em;align-items:flex-start;width:55vw;text-align:left;pointer-events:none;overflow-wrap:anywhere}
+#alert,#notify{background:#0a1a2ac7;padding:.56em 1.18em;border-radius:.5em;max-width:100%;font-weight:500}
+@media(hover:hover){button:not(:disabled):hover{filter:brightness(1.19)}.round:hover,#utils button:hover,#back:hover,#more:hover{background:#0a1626a6;border-radius:50%}#miniBtn:hover{border-color:#fff;box-shadow:0 0 0 1px white}}
+#overlay{display:flex;background:#030d196b;align-items:center;justify-content:flex-end;z-index:5}
+.sheet{background:#14202ded;backdrop-filter:blur(24px);border-left:1px solid #ffffff24;width:min(450px,100vw);height:100%;display:flex;flex-direction:column;box-shadow:-10px 0 42px #0b122132}
+.sheet header,section>header{display:flex;gap:1.1em;align-items:center;padding:1.15em 1.5em}
+header h2,.sheet h2{font-size:1.32em;font-weight:600;margin:0}
+header button{width:2.4em;height:2.4em}
+.sheet header{border-bottom:1px solid #fff2;justify-content:space-between;padding-block:.88em}
+.sectionBody{overflow:auto;padding:1.2em 1.55em max(1.55em,env(safe-area-inset-bottom))}
+.sectionBody,.sectionBody *{touch-action:pan-y}
+.tabs,.choices{display:flex;gap:.3em;background:#0003;padding:4px;border-radius:.7em}
+.tabs button,.choices button{flex:1;border-radius:.53em;padding:.75em .36em;color:#ccd3dc}
+.tabs button.chosen,.choices button.chosen{background:#465565;color:white;font-weight:600}
+h3{font-size:1em;font-weight:600;margin:1.56em 0 .8em}
+.sheet p{color:#b3c4d4;font-size:.91em;line-height:1.68}
+.sheet a{color:#9fd7fb}
+.row{display:flex;align-items:center;justify-content:space-between;padding:.95em 0;gap:1em;border-bottom:1px solid #ffffff1c}
+.row span{color:#bcd0dc}.row b{font-weight:500}
+.wide,.primary,.item,.tiny,#actions button,#presets button,#shots a{display:flex;align-items:center;background:#ffffff1a;border-radius:.65em;padding:.86em 1.28em}
+.wide,.item{width:100%;margin-top:1em}
+.item{justify-content:flex-start;gap:1em}
+.primary,#actions .primary{color:#17222b;font-weight:650;background:#f6f9ff}
+.tiny{padding:.45em .85em}
+.toggle{width:3.15em;height:1.86em;padding:.21em;border-radius:2em;background:#566474;justify-content:flex-start}
+.toggle:before{content:"";width:1.44em;height:1.44em;border-radius:50%;background:white}
+.toggle.on{background:#28bb86;justify-content:flex-end}
+input[type=range]{width:100%;accent-color:#30e897;margin:1.85em 0;touch-action:none}
+#drawer{margin-right:auto}
+#dialog{margin:auto;width:min(368px,92%);height:auto;padding:1.8em;border-radius:1.15em;box-shadow:0 13px 48px #0005;text-align:center}
+#actions{display:flex;gap:.7em;margin-top:.85em}#actions button{flex:1}
+
+#inspector header{position:absolute;inset:0 0 auto;padding:var(--top) var(--margin) 3.55em;background:linear-gradient(#101923dd,transparent);pointer-events:none}
+#inspector header button{pointer-events:auto}
+#inspector header span{color:#dbe6ef;font-size:.94em}
+
+
+
+
+
+
+
+
+
+#overlay.inspect{background:none}
+#overlay:has(#preflight:not([hidden])){background:#06090c4f}
+#preflight{position:relative;margin:auto;width:min(92vw,84vh,590px);aspect-ratio:718/506;background:rgba(34,36,37,.985);border-radius:min(2.2vw,2vh,15px);text-align:center;container-type:inline-size}
+:is(#holdFly,#holdOther){position:absolute;width:34.54%;aspect-ratio:1;left:32.73%;top:12.45%;border-radius:50%;background:#7b7d7e;flex-direction:column;gap:0;transform:none;filter:none;-webkit-touch-callout:none;outline-offset:6px}
+:is(#holdFly,#holdOther)>*{pointer-events:none;position:absolute}
+:is(#holdFly,#holdOther) .track{inset:0;width:100%;height:100%;stroke:#191b1c;stroke-width:12}
+#holdRing,#otherRing{stroke:#00cf91;stroke-dasharray:100;stroke-dashoffset:100;visibility:hidden}
+:is(#holdFly,#holdOther) .flyGlyph{width:19.6%;height:19.6%;top:29.5%;filter:drop-shadow(0 0 1px black) drop-shadow(0 1px 1px #111)}
+:is(#holdFly,#holdOther) b{font-size:clamp(13px,3.65cqw,23px);top:63%}
+#takeoffNote{position:absolute;top:74.5%;width:100%;margin:0;color:white;font-size:clamp(12px,3.52cqw,22px);line-height:1.5;white-space:nowrap}
+#replaceBattery{width:auto;min-width:6em}
+#alert.holding{background:linear-gradient(to right,#067a60 var(--hold),#142428dd var(--hold));font-weight:600}
+#inspector{cursor:grab}
+#info{position:absolute;bottom:var(--bottom);left:var(--margin);right:var(--margin);display:flex;align-items:center;justify-content:space-between;color:#d4e2ef}
+#spin,#inspectBattery{width:auto;margin:0}
+#info{gap:.72em}
+#info .modelActions{display:flex;align-items:center;gap:.65em}
+#info #inspectBattery.chosen{background:#1b443e;color:#7af3c5}
+#overlay.inspect{background:radial-gradient(ellipse at center,#19273700 36%,#020c1766)}
+#inspector header,#info{z-index:1}
+@media(max-width:620px){
+ #info{flex-direction:column;font-size:.98em}
+ #info .wide{padding:.84em 1.15em}
+ #info .modelActions{gap:1em}
+}
+@media(max-height:430px) and (orientation:landscape){#info .wide{padding:.65em 1.05em}}
+#modelBattery{margin-left:auto;color:#7cf2be;font-size:1em;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:430px){#inspector header h2{font-size:1.05em}#inspector header{gap:.6em}#inspector header #modelBattery{font-size:.87em}}
+#shots img,#shots video{width:100%;border-radius:.65em;max-height:40vh;object-fit:contain}
+#shots a{text-decoration:none;margin:.5em 0 1.35em;justify-content:center}
+@media (max-height:550px) and (orientation:landscape){
+ :root{--pad:36vmin;--round:10vmin;--t:clamp(11px,3.1vmin,16px);--margin:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right),14px)}
+ #bar{gap:.98em}#leftOps{top:17%;left:8vw}#camOps{top:15%;right:6%}
+ .stick{top:67%}#stickL{left:24%}#stickR{left:76%}
+ #lens{top:33.5%;right:7vw}
+ #miniBtn{width:21vmin}#mapCaption{padding:.45em .14em .26em;font-size:.72em}
+ #bottom{gap:.86em}#utils{gap:.12em}#storage{margin-top:.08em}
+ #meters strong{font-size:1.32em}#meters span{font-size:1.03em}
+ 
+ #flightNotices{left:calc(8vw + var(--round) + .85em);width:46vw;top:calc(var(--top) + 3.65em)}
+ #bar.returning~#flightNotices{left:calc(8vw + 8.6em);width:41vw}
+}
+@media (max-aspect-ratio: 6/5){
+ :root{--pad:min(36vw,29vh);--margin:3vw}
+ .stick{top:72.5%}#stickL{left:22%}#stickR{left:78%}
+ #miniBtn{width:18vw;min-width:94px}
+ #bottom{gap:.84em}#utils{gap:.24em}
+ #bar{gap:.76em}#bar #device{font-size:1.15em}
+}
+@media(max-width:750px){
+ #bar{gap:.65em}#bar #device{display:none}#bar .divider{display:none}#drawer{width:min(85vw,410px)}
+ 
+}
+@media(orientation:portrait){
+ :root{--round:clamp(43px,9vw,64px);--t:clamp(12px,2.92vw,17px);--margin:max(3.5vw,env(safe-area-inset-left));--pad:40.5vw}
+ #bar{gap:.7em}#camOps{top:13.5%}#leftOps{top:14%;left:5%}#lens{top:25%}
+ #tilter{height:34vh;right:1vw;top:45%}
+ #meters{gap:.34em}#meters strong{font-size:1.33em}#meters div{gap:.36em}#meters span{font-size:1.06em}
+ #bottom{flex-wrap:wrap;row-gap:.5em}
+ #miniBtn{width:26vw;aspect-ratio:1.45}
+ #mapCaption{font-size:.84em}
+ #access{margin-left:auto}
+ #utils{gap:.14em}
+ #storage{margin-top:.14em;font-size:1.09em}
+ 
+ 
+ 
+ #flightNotices{left:var(--margin);top:calc(var(--top) + 3.25em);width:calc(100% - 2 * var(--margin))}
+ #flightNotices:has(#alert:not([hidden]),#linkHint:not([hidden])) #notify{position:absolute;top:24vh;max-width:73vw}
+ .stick{top:75%}#stickL{left:23%}#stickR{left:77%}
+ 
+}
+@media(max-width:550px){
+ #bar #back,#bar #more{width:2.1em}
+ #bar .battery{width:2.22em;height:2.22em}
+ #bar #timer{font-size:1.09em;margin:0}
+ #bar .wifi{width:1.3em}
+ #bar #sense{gap:.27em}#bar #mode{font-size:.94em}
+ #bar #sense .chev{display:none}
+ #bar{gap:.52em}
+ #utils{position:absolute;right:0;bottom:100%;gap:.35em}
+ #bottom{align-items:center}
+ #storage{position:absolute;right:0;bottom:0}
+ #utils button{width:2.18em}
+ #meters{width:auto}
+ 
+ #status{max-width:5.2em;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:380px){
+ #sense span,#bar .wifi{display:none}
+ #meters strong{font-size:1.2em}#meters span{font-size:.91em}
+ #miniBtn{min-width:76px}
+}
+@media(max-aspect-ratio: 6/5) and (orientation:landscape){
+ #miniBtn{width:15vw}#meters strong{font-size:1.28em}
+}
+@media(orientation:landscape) and (max-width:720px){#bar{gap:.66em}#device,.divider{display:none}#bottom{gap:.55em}#stickL{left:25%}#stickR{left:75%}}
+@media(max-height:345px){
+ #bar{gap:.52em}#bar button{min-height:1.95em}
+ #leftOps{top:15%}
+ #launchText{font-size:.8em}
+ #meters strong{font-size:1.15em}#mapCaption svg{display:none}
+ #utils button{height:1.9em;width:2.1em}
+ #storage{font-size:.94em}
+}
+@media(orientation:portrait){
+ :root{--pad:min(40.5vw,22vh)}
+ #tilter{top:46%;height:26vh}
+ #miniBtn{width:min(26vw,16vh)}
+ #alert{font-size:.95em}
+}
+@media(orientation:portrait) and (max-height:630px){
+ #flightNotices{top:calc(var(--top) + 3em)}
+ #flightNotices :is(#alert,#notify,#linkHint){padding:.3em .83em;font-size:.9em}
+}
+@media(max-height:590px) and (orientation:portrait){
+ :root{--pad:20vh}
+ #utils{bottom:74%}
+ #tilter{height:23vh}
+}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:13/20){
+ :root{--pad:21vh}
+ .stick{top:74.5%}#stickL{left:19.3%}#stickR{left:80.7%}
+ #lens{right:8.2%}
+ #bottom{bottom:2.1vh}
+ #miniBtn{width:15.6vh}
+ #bar{font-size:.94em}
+}
+@media(orientation:landscape) and (max-height:550px){
+ :root{--pad:34vh}
+ .stick{top:66%}
+ #alert,#notify{font-size:.92em;padding:.35em .85em}
+ #utils button{height:2.1em}
+ #storage{height:1.76em}
+}
+@media(orientation:landscape) and (max-aspect-ratio:3/2){
+ :root{--pad:min(27vh,25vw)}
+ #lens{right:8.2%}
+ #stickL{left:18.2%}#stickR{left:81.8%}
+ .stick{top:67%}
+ #tilter{width:2em;right:.9vw}
+}
+@media(max-width:355px){
+ #bar #timer{font-size:1em}#bar{gap:.49em}
+ #meters{font-size:.85em}#utils button{width:2em}
+ #lens{right:8.8%}
+}
+
+
+
+#zoneInfo{color:#bcd0dc;font-size:.86em;text-align:right;line-height:1.35}
+.zoneOps{display:flex;gap:.5em;flex-wrap:wrap;justify-content:flex-end}
+#hud.disconnected .wifi{color:#ff715f}
+#lostView{position:absolute;inset:0;margin:auto;background:#151919;filter:saturate(.25) brightness(.5);pointer-events:none}
+#lossTip{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);text-align:center;display:flex;align-items:center;gap:.65em;padding:.72em 1.25em;border-radius:10px;background:#101215ce;font-size:1.14em;white-space:nowrap}
+#lossTip svg{color:#ff795e}
+body:has(#dialog:not([hidden])) #lossTip{visibility:hidden}
+#hud.disconnected #camOps,#hud.disconnected #lens,#hud.disconnected #tilter,#hud.disconnected #viewMode,#hud.disconnected #grid{display:none}
+body:has(#overlay.inspect) #lostView{display:none}
+#hud.disconnected #timer,#hud.disconnected .battery{opacity:.56}
+#hud.disconnected #status{color:#ffd4c9}
+#preflight[data-mode=land] #holdRing{stroke:#00cf91}
+@media(max-width:360px){#takeoffNote{white-space:normal;padding-inline:1em;top:72%}}
+#load{z-index:10}
+#modelAngles{display:flex;gap:.16em;padding:.26em;border-radius:2em;background:#121c29bd;box-shadow:inset 0 0 0 1px #ffffff14}
+#modelAngles button{border-radius:2em;padding:.76em 1.04em;font-size:.93em;color:#ecf3fa}
+#modelAngles button:hover{background:#ffffff1c}
+#modelAngles button[aria-pressed=true]{background:#e8f0f6;color:#132334;font-weight:600}
+#info>span{font-size:.91em;color:#e0e9f2;text-shadow:0 1px 3px #0009}
+#inspector header{background:linear-gradient(#10192399,transparent)}
+@media(max-width:1060px){#info>span{display:none}}
+@media(max-width:685px) and (orientation:portrait){
+  #info{flex-direction:column;gap:1em}
+  #modelAngles button{font-size:.96em;padding:.8em min(3.02vw,1.16em)}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #info{flex-direction:row;gap:.45em}
+  #modelAngles button{padding:.65em 1.36vw}
+  #info .modelActions{gap:.5em}
+  #info .wide{padding:.66em .78em}
+}
+#diags,#aimDot{position:absolute;inset:0;margin:auto;pointer-events:none}
+#diags{background:linear-gradient(to top right,transparent calc(50% - .8px),#ffffffbd 50%,transparent calc(50% + .8px)),linear-gradient(to bottom right,transparent calc(50% - .8px),#ffffffbd 50%,transparent calc(50% + .8px))}
+#aimDot{width:.54em;height:.54em;border:1.6px solid #fff;border-radius:50%;filter:drop-shadow(0 1px 1px #000)}
+#grid{background:linear-gradient(90deg,transparent calc(100% - 1px),#ffffff8f 0) 0 0/33.33333% 100%,linear-gradient(0deg,transparent calc(100% - 1px),#ffffff8f 0) 0 0/100% 33.33333%;clip-path:inset(1px)}
+#crop.masked{background:linear-gradient(90deg,#0008 calc(28.90625% - 1px),#ffffff68 calc(28.90625% - 1px) 28.90625%,transparent 28.90625% 71.09375%,#ffffff68 71.09375% calc(71.09375% + 1px),#0008 calc(71.09375% + 1px))}
+#hud.disconnected :is(#diags,#crop,#aimDot){display:none}
+#tilter{background:#22262c38;box-shadow:inset 0 0 0 1px #ffffff32;border-radius:.65em}
+#tilter.active{background:#23262c88}
+#scale{height:80%;width:.55em;right:166%}
+#degrees{right:1.1em;white-space:nowrap}
+#degrees:after{content:"";position:absolute;left:calc(100% + .59em);top:50%;height:.47em;width:.47em;border-radius:100%;background:white;transform:translateY(-50%)}
+#scale:before{content:"";width:1em;height:2px;background:#fffc;position:absolute;top:43.75%;right:-.18em}
+#handle{transition:top .14s ease-out}
+#tilter.held #handle{transition:none}
+#preflight.pair{width:min(89vw,104vh,604px);aspect-ratio:580/373;background:#212325f7;border-radius:.66em}
+#preflight.pair button{width:29.6%;top:12.2%;background:#57595a}
+#preflight.pair button[data-action=land]{left:11.1%}
+#preflight.pair button[data-action=home]{left:59.3%}
+#preflight.pair .flyGlyph{top:38%;width:23%;height:23%}
+#preflight.pair b{top:108%;font-size:clamp(14px,4cqw,24px)}
+#preflight.pair #takeoffNote{top:83%}
+#launch.returning{background:#ef3036;border:0;width:calc(.85*var(--round));height:calc(.85*var(--round))}
+#launch.returning+#launchText{position:relative;padding:.6em .85em;background:#151719dc;border-radius:.4em;margin-top:.42em;letter-spacing:0}
+#launch.returning+#launchText:before{content:"";position:absolute;top:-.39em;left:calc(50% - .4em);border-inline:.4em solid transparent;border-bottom:.42em solid #151719dc}
+#bar .wifi.weak{color:#ffb53b}
+#bar .wifi.poor,#alt.ceiling{color:#ff4947}
+#state.weak{background:#ee9108;border-radius:.32em;padding:0 .65em;min-height:2em}
+#state.weak b{display:none}
+#navGuide{position:absolute;left:0;top:0;pointer-events:none;width:1.55em;height:1.55em;color:#ffda35;transform-origin:center;filter:drop-shadow(0 1px 2px #191708)}
+#bar .senseAxes{height:1.5em;width:.69em;margin-left:-.43em}
+.stick.active .arc{background:conic-gradient(from -29deg,transparent,#ff4958 28deg,transparent 58deg)}
+.stick.active .arc:after{content:"";background:#ff4958;width:.75em;height:.35em;position:absolute;left:50%;top:0;transform:translateX(-50%);clip-path:polygon(50% 0,100% 100%,0 100%)}
+#alert:not(.holding){background:#191b1cee;border-radius:.26em;border-left:.32em solid #f29720;text-align:left}
+#hud .direction span{opacity:.86}
+#hud .stick{background:#14151731;border-color:#ffffff35}
+#hud .round:not(.returning){background-color:#0e101267;border-color:#ffffff42}
+#hud #shoot:not(.photo):not(.running){border:0;background:transparent}
+#shoot:not(.photo):not(.running) i{width:100%;height:100%;background:#f53032}
+@media(max-width:780px){#bar .senseAxes{display:none}#bar.returning #gear,#bar.returning #avoidLabel,#bar.returning #mode,#bar.returning #device{display:none}}
+@media(max-width:430px){#bar.returning #state{font-size:.92em}#launch.returning+#launchText{font-size:.8em}#tilter{width:2em}}
+@media(orientation:landscape){
+ #lens{right:max(10.8em,10.5vw)}
+}
+#bar.returning #status,#state.weak #status{max-width:none;white-space:nowrap}
+@media(max-width:440px){#state.weak{padding:0 .2em;font-size:.88em}}
+#downlink{position:absolute;inset:0;margin:auto;pointer-events:none;background:#262626}
+#downlink.frozen{filter:grayscale(1) brightness(.91)}
+#hud.noLink{opacity:.46}
+#hud.noLink :is(#navGuide,#radar,.stick,#miniBtn,#tilter,#utils,#notify,#alert,#recLabel){display:none!important}
+#hud.noLink #state b,#hud.noLink .battery{color:#ddd;background:#747474}
+#hud.noLink #status,#hud.noLink .wifi{color:#ff6357}
+#hud.noLink #status{max-width:none}
+#linkHint{font-size:.96em;padding:.56em 1.07em;background:#131619e8;border-left:.3em solid #ef930c;border-radius:.27em;max-width:100%}
+#hud:has(#alert:not([hidden])) #linkHint{display:none}
+#linkScreen{position:absolute;inset:0;z-index:15;display:grid;place-items:center;text-align:center;transition:background .28s;background:transparent;color:#fff;font-size:clamp(14px,2.5vmin,24px)}
+#linkScreen.show{background:rgba(49,49,49,.94)}
+#linkScreen>div{display:flex;flex-direction:column;align-items:center;width:min(85vw,39vw + 80px,530px);visibility:hidden;opacity:0;transition:opacity .18s}
+#linkScreen.show>div{visibility:visible;opacity:1}
+#linkScreen svg{width:8.9em;height:2.4em;margin-bottom:1.4em;stroke-width:2.4}
+#linkScreen.lost svg{color:#ff9989}
+#linkTitle{font-size:1.25em;font-weight:500;letter-spacing:.025em;margin:0}
+#linkNote{margin:.6em 0 0;color:#e5e5e5;line-height:1.55}
+#linkDetail{color:#c2c2c2;margin:.58em 0 2.2em;font-size:.87em}
+#linkScreen button{width:100%;height:2.75em;font-weight:500;border-radius:.7em;border:1px solid #ffffff42}
+#linkRetry{background:#fff;color:#222}
+#linkExit{color:#ddd;margin-top:.95em}
+#linkExit:active{background:#ffffff14}
+@media(orientation:portrait){
+ #linkScreen>div{width:min(82vw,460px)}
+ #linkHint{font-size:.87em}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #linkHint{font-size:.87em}
+ #linkScreen svg{margin-bottom:.92em;height:2.2em}
+ #linkDetail{margin-bottom:1.4em}
+ #linkScreen button{height:2.8em}
+}
+@media(max-height:310px){#linkScreen svg{display:none}#linkDetail{margin-bottom:.9em}}
+@media(max-width:520px){#hud.noLink #mode,#bar:has(.weak) #mode{display:none}}
+/* Location picker and airborne tracking share one north-up map. */
+#locator{--panel:clamp(276px,24vw,365px);--inset:max(18px,2.3vmin,env(safe-area-inset-left));--glass:rgba(14,25,32,.94);font-size:clamp(14px,1.95vmin,19px);background:#192f37}
+#map{cursor:crosshair;touch-action:none}
+#map.dragging{cursor:grabbing}
+#locator.airborne #map:not(.dragging){cursor:grab}
+#mapBase,#mapTools,#zones,#north{background:var(--glass);box-shadow:0 8px 28px #0510154a,0 1px 3px #081a222b;border:1px solid #ffffff24;backdrop-filter:blur(15px)}
+#mapBase{position:absolute;left:var(--inset);top:50%;transform:translateY(-50%);width:var(--panel);max-height:calc(100% - 2 * var(--inset));border-radius:1.18em;padding:1.15em;display:flex;flex-direction:column;gap:1em}
+#mapBase header{display:flex;align-items:center;gap:.55em}
+#mapBase header button{margin-left:-.46em;width:2.2em;height:2.2em;border-radius:50%}
+#mapBase header button:hover,#mapTools button:hover{background:#ffffff16}
+#mapTitle{letter-spacing:.03em;font-weight:650;font-size:1.36em}
+#mapHint{color:#b4c4cd;font-size:.91em;line-height:1.6;margin-top:-.67em}
+#presets{display:grid;grid-auto-rows:minmax(3.75em,9.6vh);gap:.46em;overflow-y:auto;scrollbar-width:thin}
+#presets,#presets *{touch-action:pan-y}
+#presets button{display:flex;justify-content:start;padding:.37em;border-radius:.68em;gap:.73em;font-weight:550;background:#ffffff08;border:1px solid #ffffff0d}
+#presets img{object-fit:cover;height:100%;width:32%;border-radius:.4em;pointer-events:none}
+#presets button:hover{background:#ffffff19}
+#presets button.chosen{background:#47edb31c;color:#74f9c2;border-color:#50e5b3ad}
+#presets button b{font:600 .9em/1.55em "Segoe UI",sans-serif;width:1.55em;border-radius:50%;background:#ffffff17;text-align:center;margin-right:-.28em}
+#presets button.chosen b{color:#06251c;background:#6bf6be}
+#presets button.chosen:after{content:'';width:.42em;height:.86em;transform:rotate(45deg) translateY(-.11em);border:solid currentColor;border-width:0 .14em .14em 0;margin:0 .72em 0 auto}
+#mapInfo{border-top:1px solid #ffffff23;padding-top:.89em;display:flex;gap:1em;flex-direction:column}
+#position{font-weight:600;line-height:1.5}
+#coordinates{display:block;color:#b3c2ca;font-size:.89em;line-height:1.6;margin-top:.18em;white-space:pre}
+#mapInfo.invalid #position{color:#ffad94}
+#mapInfo.invalid #coordinates{white-space:normal}
+#mapSignal{display:flex;align-items:center;gap:.4em;margin-top:.32em;color:#74f9c2;font-size:.86em;font-variant-numeric:tabular-nums}
+#mapSignal svg{width:1.24em;height:1.24em}
+#mapSignal.weak{color:#ffca77}
+#mapSignal.poor{color:#ff9987}
+#mapInfo .primary{width:100%;padding:.8em 1em;color:#09261c;background:#56efb0;border-radius:.62em;font-weight:650;min-height:3em}
+#mapInfo .primary svg{width:1.23em;height:1.23em;stroke-width:2}
+#mapInfo .primary:hover{background:#7ffbc7}
+#mapKey,#mapTools{position:absolute;right:var(--inset);display:flex;align-items:center}
+#mapKey{top:var(--inset);gap:.9em}
+#zones{gap:.64em;padding:.69em 1em;border-radius:2em;font-weight:500}
+#zones svg{width:1.23em;height:1.23em}
+#zones i{height:.65em;width:.65em;background:#56efb0;border-radius:50%}
+#zones[aria-pressed=true] #eyeOff{display:none}
+#zones[aria-pressed=false]{color:#b9bec2}
+#zones[aria-pressed=false] i{background:#92979a}
+#north{width:2.95em;height:2.95em;display:grid;place-items:center;border-radius:50%;font:bold .94em/1 Arial;padding:.31em}
+#north svg{height:1.28em}
+#mapTools{top:50%;transform:translateY(-50%);flex-direction:column;border-radius:.86em;overflow:hidden}
+#mapTools button{height:2.45em;width:2.45em;font-size:1.32em;border-radius:0}
+#mapTools button+button{border-top:1px solid #ffffff1c}
+#mapTools button[aria-pressed=true]{color:#56efb0;background:#47edb311}
+#mapTools svg{width:1.23em}
+#mapScale{position:absolute;bottom:var(--inset);right:var(--inset);white-space:nowrap;font-size:.86em;text-align:center;font-weight:600;line-height:1.7;border-bottom:2px solid #fff;text-shadow:0 1px 4px #061822,0 1px 2px #061822;pointer-events:none}
+#mapScale:before,#mapScale:after{content:"";position:absolute;bottom:0;height:4px;width:2px;background:white}
+#mapScale:before{left:0}#mapScale:after{right:0}
+#locator button:focus-visible{outline:2px solid #74ffc4;outline-offset:-3px}
+@media(orientation:landscape) and (min-width:576px),(orientation:landscape) and (max-height:459px){
+ #locator.airborne #mapBase{top:var(--inset);transform:none}
+}
+@media(orientation:landscape) and (max-height:660px){
+ #locator{--panel:clamp(196px,27vw,250px);--inset:max(9px,env(safe-area-inset-left));font-size:13px}
+ #mapBase{padding:.76em;gap:.55em}
+ #presets{grid-auto-rows:minmax(36px,calc((100vh - 185px) / 5));gap:.25em}
+ #mapHint{margin-top:-.25em}
+ #mapTitle{font-size:1.22em}
+ #mapInfo{gap:.48em;padding-top:.52em}
+ #mapInfo .primary{padding:.44em;min-height:2.65em}
+ #mapTools button{width:2.22em;height:2.22em}
+}
+@media(orientation:landscape) and (max-height:455px){
+ #mapHint{display:none}
+ #coordinates{font-size:.83em}
+ #mapBase{gap:.4em;padding:.6em .77em}
+ #presets{grid-auto-rows:minmax(33px,calc((100vh - 161px) / 5))}
+ #presets button{padding:.15em;gap:.63em}
+ #mapTools{top:54%}
+ #mapTools button{width:2.05em;height:2.05em}
+}
+@media(orientation:portrait),(max-width:575px) and (min-height:460px){
+ #locator{--inset:max(10px,env(safe-area-inset-left));font-size:clamp(13px,3.6vw,17px)}
+ #locator #mapBase{top:auto;bottom:max(var(--inset),env(safe-area-inset-bottom));left:var(--inset);width:calc(100% - 2 * var(--inset));transform:none;gap:.77em;padding:1em}
+ #mapTitle{font-size:1.2em}
+ #mapBase header{gap:.2em}
+ #mapHint{margin-top:-.5em}
+ #presets{display:flex;overflow:auto;gap:.54em;scroll-snap-type:x proximity;scrollbar-width:none;flex-shrink:0}
+ #presets,#presets *{touch-action:pan-x}
+ #presets button{display:grid;grid-template-columns:auto 1fr;gap:.38em .56em;padding:.36em .36em .45em;scroll-snap-align:start;flex:0 0 7.65em;font-size:.96em}
+ #presets img{grid-column:span 2;width:100%;height:min(4.4em,7.7vh)}
+ #presets button.chosen:after{display:none}
+ #mapInfo{padding-top:.73em;gap:.46em;flex-direction:row;justify-content:space-between;align-items:center}
+ #mapInfo .primary{width:auto;flex-shrink:0;min-height:3em;padding:.72em .86em}
+ #mapInfo .primary svg{display:none}
+ #coordinates{font-size:.81em;white-space:normal}
+ #mapTools{top:var(--map-mid,32%)}
+ #mapKey{top:max(var(--inset),env(safe-area-inset-top))}
+ #mapScale{bottom:auto;top:calc(max(var(--inset),env(safe-area-inset-top)) + 1em);left:1.7em}
+ #mapTools button{height:2.32em;width:2.32em}
+}
+@media(max-width:575px) and (max-height:650px) and (min-height:460px){
+ #mapHint,#presets img{display:none}
+ #locator #mapBase{padding:.66em .9em;gap:.47em}
+ #presets button{padding:.64em .36em}
+ #mapTools button{height:1.9em;width:1.9em}
+}
+
+
+#load{position:fixed;z-index:1000;display:grid;place-items:center;place-content:normal;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#1a3d41 0%,#122731 45%,#0a1721 100%);color:#f8fffe;opacity:1;transition:opacity .21s ease}
+#load.gx-gone{opacity:0}
+#load:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#7acfc70b 1px,transparent 1px),linear-gradient(90deg,#7acfc70b 1px,transparent 1px);background-size:clamp(35px,6vmin,64px) clamp(35px,6vmin,64px);background-position:center;mask-image:radial-gradient(ellipse,#000 0%,transparent 80%)}
+#load .gx-hills{position:absolute;left:0;bottom:-1px;width:100vw;height:36vh;stroke-width:1;stroke:#5cbfa641;fill:#0a1b24a1}
+#load .gx-panel{position:relative;width:min(355px,76vw);font-size:clamp(13px,2vmin,17px);line-height:1.35;text-align:center}
+#load .gx-air{display:block;width:clamp(92px,22vmin,185px);height:auto;stroke-width:1.7;color:#a7ffe1;margin:0 auto 2vmin;animation:gx-hover 3s ease-in-out infinite}
+#load .gx-rotor{stroke:#4cedbc;stroke-width:2.2;stroke-dasharray:19 54.82;transform-box:fill-box;transform-origin:center;animation:gx-spin 1.45s linear infinite}
+#load .gx-rotor.rev{animation-direction:reverse}
+#load .gx-sub{display:block;font:600 .86em/1.2 'Segoe UI',system-ui,sans-serif;color:#6aefc9;letter-spacing:.17em;margin:0 0 .62em .17em}
+#load .gx-name{display:block;font-size:clamp(26px,5vmin,43px);font-weight:600;letter-spacing:.2em;margin-left:.2em}
+#load .gx-trough{overflow:hidden;height:4px;background:#90cfca30;border-radius:20px;margin:clamp(18px,5.5vmin,45px) 0 .96em}
+#load .gx-progress{position:relative;height:100%;background:#51efbf;border-radius:inherit;transition:transform .16s linear;transform:scaleX(0);transform-origin:left}
+#load .gx-progress:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 20%,#faffffb8 50%,transparent 80%);animation:gx-sheen 1.7s ease-in-out infinite}
+#load .gx-details{display:flex;align-items:baseline;justify-content:space-between;gap:1em}
+#load p{margin:0;text-align:left;line-height:1.6;color:#d4eeec;font-size:.92em}
+#load output{font-weight:600;color:#8affd4;font-variant-numeric:tabular-nums}
+#load .gx-retry{margin-top:1em;background:#68ecc3;color:#09212a;font-weight:600;border-radius:.55em;padding:.65em 1.3em}
+#load.gx-bad .gx-rotor,#load.gx-bad .gx-air,#load.gx-bad .gx-progress:before{animation:none}
+#load.gx-bad .gx-progress{background:#ffc874}
+@keyframes gx-hover{50%{transform:translateY(-5%)}}
+@keyframes gx-spin{to{transform:rotate(360deg)}}
+@keyframes gx-sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(max-height:400px){#load .gx-air{width:21vh;margin-bottom:1vh}#load .gx-trough{margin:4vh 0 2vh}}
+@media(prefers-reduced-motion:reduce){#load,#load .gx-progress{transition:none}#load .gx-rotor,#load .gx-air,#load .gx-progress:before{animation:none}}
+
+</style>
+<link rel="modulepreload" href="./three.module.js"><link rel="modulepreload" href="./app.js"><link rel="preload" as="image" href="https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/ground.avif" type="image/avif"><link rel="preload" as="image" href="https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/home.avif" type="image/avif"><link rel="preload" as="image" href="https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/home-surf.avif" type="image/avif"><link rel="preload" as="image" href="https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/atlas.avif" type="image/avif"><link rel="preload" as="image" href="https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/yard.avif" type="image/avif"></head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol viewBox="0 0 24 24" id="i-back"><path d="M15.8 3 6.8 12l9 9"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-down"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-close"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-wifi"><path stroke-width="2.75" d="M2 7.5q10-9 20 0M5.25 11q6.75-6 13.5 0m-10 3.5q3.25-3 6.5 0"/><circle stroke="none" fill="currentColor" cx="12" cy="18.3" r="1.9"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-more"><g stroke="none" fill="currentColor"><circle cx="3.5" cy="12" r="2.05"/><circle cx="12" cy="12" r="2.05"/><circle cx="20.5" cy="12" r="2.05"/></g></symbol>
+<symbol viewBox="0 0 24 24" id="i-sense"><path stroke-width="2.3" d="M6.6 4a9.8 9.8 0 0 1 10.8 0m2.6 2.6a9.8 9.8 0 0 1 0 10.8M17.4 20a9.8 9.8 0 0 1-10.8 0M4 17.4a9.8 9.8 0 0 1 0-10.8"/><path fill="currentColor" stroke="none" d="m6.4 6.9 5.6 4.6 5.6-4.6A8 8 0 0 0 6.4 6.9zm0 10.2 5.6-4.6 5.6 4.6a8 8 0 0 1-11.2 0z"/></symbol>
+<symbol viewBox="0 0 32 32" id="i-fly"><path d="M11 19C.8 21 1 29 16 29s15.2-8 5-10" stroke-width="1.5"/><path fill="currentColor" stroke="none" d="m16 2-8 10h4V23h8V12h4z"/></symbol>
+<symbol viewBox="0 0 32 32" id="i-land"><path d="M9 19C.8 21 1 29 16 29s15.2-8 7-10" stroke-width="1.5"/><path fill="currentColor" stroke="none" d="m16 24-8-10h4V3h8v11h4z"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-pause"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+<symbol viewBox="0 0 32 32" id="i-home"><path d="M8 19C2 21 2 28 16 28s14-7 8-9" stroke-width="1.7"/><path fill="currentColor" stroke="none" d="M24 2Q11 3 11 12H6l9 10 9-10h-5Q19 6 24 2"/><path d="M12 26v-5m7 5v-5m-7 3h7" stroke-width="1.25"/></symbol>
+<symbol viewBox="0 0 28 28" id="i-switch-video"><path d="M13 25A11.3 11.3 0 1 1 25 14m-3-2 3 3 2.3-4"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.4 10H16v8H6.4zm10.5 2.2 4-2.2v8l-4-2.2zM18 21h1.7l1-1h3l1 1h1.5v6H18zm2 2.9a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-rise"><path stroke-width="2.1" d="M4 21h16"/><path stroke="none" fill="currentColor" d="m12 2-9 9h6v6h6v-6h6z"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-frame"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="4"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-drone"><ellipse cx="5.3" cy="6.3" rx="4" ry="3.6"/><ellipse cx="18.7" cy="6.3" rx="4" ry="3.6"/><ellipse cx="5.3" cy="17.7" rx="4" ry="3.6"/><ellipse cx="18.7" cy="17.7" rx="4" ry="3.6"/><path d="m5 6 14 12m0-12L5 18"/><rect x="10" y="4" width="4" height="16" rx="2" fill="currentColor"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-portrait"><rect x="2.5" y="11" width="15" height="10" rx="1"/><path d="M11 7.9V3h10v12h-1m-17-7 3-3"/></symbol>
+<symbol viewBox="0 0 28 28" id="i-switch"><path d="M13 25A11.3 11.3 0 1 1 25 14m-3-2 3 3 2.3-4"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6.7 11h2.7l1.6-2h5.2l1.6 2h2v8H6.7zM10 14.7a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M17 21h6v5h-6zm6 2 3-2v5l-3-2z"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-sd"><path d="M5 2h10l4 4v16H5z" fill="currentColor" stroke="none"/><path d="M8 4v4m3-4v4m3-4v4" stroke="#39444b" stroke-width="1.55"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-h"><path d="M3 3h18M3 21h18" stroke-width="2.7"/><path d="M12 6 7 12h3.4v5h3.2v-5H17z" fill="currentColor" stroke="none"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-key"><rect x="1.3" y="5" width="21.4" height="14" rx="2.5"/><path stroke-width="1.9" d="M5 9h.1m3.4 0h.1M12 9h.1m3.4 0h.1M19 9h.1M5 12h.1m3.4 0h.1M12 12h.1m3.4 0h.1M19 12h.1M8 15.5h8"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-cube"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-map"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-locate"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-full"><path stroke-width="2" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-gallery"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="1.7"/><path d="m3 18 6-5 3 3 4-5 6 6"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-turn"><path d="M3 15a8 8 0 1 1 10 5m-11-9 1 5 5-2" stroke-width="2.2"/></symbol>
+<symbol viewBox="0 0 24 24" id="i-noWifi"><path d="M2 7.5Q7 4 10 4.2M14 4.2Q18 4.4 22 7.5M5 11Q9 8 12 8.5M19 11l-.8-.6M8.5 14.5q3.5-2.8 7 0M12 19h.1M3 2l18 20" stroke-width="2.4"/></symbol>
+</defs></svg>
+<canvas id="view"></canvas><canvas id="downlink" hidden></canvas><canvas id="lostView" hidden></canvas>
+<div id="load" role="status" aria-live="polite" aria-label="模拟器加载进度">
+  <svg class="gx-hills" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
+   <path d="M-4 25L130 92 195 69 405 174 494 144 711 221 872 167 909 178 1061 93 1146 135 1279 49 1326 64 1444 12V310H-4Z"/>
+   <path d="M-4 119L100 140 178 111 395 213 518 187 696 246 797 224 855 242 981 176 1052 189 1227 110 1320 133 1444 91V310H-4Z"/>
+   <path d="M-4 145L239 249 354 224 472 255 567 247 724 276 835 257 887 262 1051 223 1090 234 1252 172 1331 202 1444 157V310H-4Z"/>
+  </svg>
+  <div class="gx-panel">
+   <svg class="gx-air" viewBox="0 0 160 131" aria-hidden="true">
+    <g stroke="#a7ffe1">
+    <g transform="translate(44 37)">
+     <circle r="26.8" fill="#173a40" stroke="#75dfc699"/>
+     <circle r="16" stroke="#7cdec777"/>
+     <circle r="23.5" class="gx-rotor"/>
+     <path d="M0 0 V-16 M0 0 l13.856 8 M0 0 l-13.856 8" stroke="#7cdec7aa"/><circle r="2.5" fill="#a4fce6"/>
+    </g>
+    <g transform="translate(116 37)">
+     <circle r="26.8" fill="#173a40" stroke="#75dfc699"/>
+     <circle r="16" stroke="#7cdec777"/>
+     <circle r="23.5" class="gx-rotor rev"/>
+     <path d="M0 0 V-16 M0 0 l13.856 8 M0 0 l-13.856 8" stroke="#7cdec7aa"/><circle r="2.5" fill="#a4fce6"/>
+    </g>
+    <g transform="translate(44 93)">
+     <circle r="26.8" fill="#173a40" stroke="#75dfc699"/>
+     <circle r="16" stroke="#7cdec777"/>
+     <circle r="23.5" class="gx-rotor rev"/>
+     <path d="M0 0 V-16 M0 0 l13.856 8 M0 0 l-13.856 8" stroke="#7cdec7aa"/><circle r="2.5" fill="#a4fce6"/>
+    </g>
+    <g transform="translate(116 93)">
+     <circle r="26.8" fill="#173a40" stroke="#75dfc699"/>
+     <circle r="16" stroke="#7cdec777"/>
+     <circle r="23.5" class="gx-rotor"/>
+     <path d="M0 0 V-16 M0 0 l13.856 8 M0 0 l-13.856 8" stroke="#7cdec7aa"/><circle r="2.5" fill="#a4fce6"/>
+    </g>
+     <path d="M70 29 Q70 20 80 20 T90 29V100Q90 110 80 110T70 100Z" fill="#17333b"/>
+     <rect x="74" y="17" width="12" height="10" rx="3" fill="#244e4e"/>
+     <path d="M76 22h8M76 43h8M76 83h8M76 88h8"/>
+     <circle cx="80" cy="65" r="3.5" fill="#5df6bf" stroke="none"/>
+    </g>
+   </svg>
+   <div class="gx-sub">DJI NEO 2</div>
+   <div class="gx-name">故乡漫游</div>
+   <div class="gx-trough" role="progressbar" aria-label="准备飞行" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="gx-progress"></div></div>
+   <div class="gx-details"><p>正在接收飞行资源</p><output aria-live="off">0%</output></div>
+   <button class="gx-retry" type="button" hidden>重新加载</button>
+  </div>
+ </div>
+<script>(function initBoot(){
+  const root=document.getElementById('load');
+  const note=root.querySelector('p'),number=root.querySelector('output');
+  const bar=root.querySelector('.gx-progress'),retry=root.querySelector('.gx-retry');
+  const parts=Object.create(null);
+  let settled=false,failed=false,slowTimer,fadeTimer,hideTimer;
+  retry.onclick=()=>location.reload();
+  function stage(value,description){
+    if(settled||failed)return;
+    clearTimeout(slowTimer);
+    retry.hidden=true;
+    value=Math.round(value);
+    number.textContent=value+'%';
+    if(description!==note.textContent)note.textContent=description;
+    bar.parentNode.setAttribute('aria-valuenow',String(value));
+    bar.style.transform='scaleX('+value/100+')';
+    if(value<100)slowTimer=setTimeout(()=>{
+      note.textContent='加载时间较长，可以继续等待或重试';
+      retry.hidden=false;
+    },30000);
+  }
+  function fail(message){
+    if(settled||failed)return;
+    clearTimeout(slowTimer);failed=true;
+    root.classList.add('gx-bad');
+    note.textContent=message||'场景未能加载，请刷新重试';
+    retry.hidden=false;
+  }
+  function problem(e){
+    const message=String(e.reason?.message||e.message||'');
+    fail(/webgl|context/i.test(message)?'无法启动三维画面，请检查浏览器的硬件加速设置':/贴图/.test(message)?'村庄贴图加载失败，请刷新或升级浏览器':'加载失败，请检查文件是否完整后重试');
+  }
+  function recover(message){
+    clearTimeout(fadeTimer);clearTimeout(hideTimer);
+    settled=failed=false;
+    root.hidden=false;root.classList.remove('gx-gone','gx-bad');
+    stage(0,message||'正在恢复三维画面…');
+  }
+  function finish(){
+    if(settled||failed)return;
+    stage(100,'飞行地图已就绪');
+    settled=true;
+    window.removeEventListener('error',problem);
+    window.removeEventListener('unhandledrejection',problem);
+    fadeTimer=setTimeout(()=>root.classList.add('gx-gone'),170);
+    hideTimer=setTimeout(()=>{root.hidden=true;root.classList.remove('gx-gone')},390);
+  }
+  function part(key,chunk,percent,description){
+    (parts[key]||(parts[key]=[])).push(chunk);
+    stage(percent,description);
+    document.currentScript?.remove();
+  }
+  function read(key){
+    const data=parts[key].join('');
+    delete parts[key];
+    return data;
+  }
+  async function paint(value,description){
+    stage(value,description);
+    // Give the browser a paint before expensive synchronous scene construction.
+    if(!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+  }
+  window.addEventListener('error',problem);
+  window.addEventListener('unhandledrejection',problem);
+  window.gxBoot={stage,paint,fail,finish,recover,part,read};
+  stage(0,'正在接收飞行资源');
+})();</script>
+<main id="hud">
+ <div id="crop"></div><div id="grid" hidden></div><div id="diags" hidden></div><div id="aimDot" hidden></div><div id="shade"></div>
+ <svg id="navGuide" style="display:none" viewBox="0 0 24 24" aria-label="返航点在画面外"><path fill="currentColor" stroke="#544408" stroke-width=".7" d="M22 12 3 2l5 10-5 10z"/></svg><canvas id="radar"></canvas>
+ <div id="bar">
+ <button id="back" data-icon="back" title="飞行菜单"></button><i class="divider"></i>
+ <button id="device" title="查看飞行器模型">DJI Neo 2</button>
+ <button id="state" title="飞行信息"><b></b><span id="status">可起飞</span></button>
+ <button id="mode" class="compact" title="切换飞行挡位"><span id="gear">N 普通挡</span><svg><use href="#i-down"/></svg></button>
+ <div class="spacer"></div>
+ <div class="battery"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" pathLength="100"/><circle id="powerCircle" cx="20" cy="20" r="17" pathLength="100"/><circle id="powerReserve" cx="20" cy="20" r="17" pathLength="100" stroke="#ff4236" stroke-dasharray="7 100"/></svg><span id="power">100</span></div>
+ <strong id="timer" title="预计剩余飞行时间">17′00″</strong><svg class="wifi"><use href="#i-wifi"/></svg>
+ <button id="sense" class="compact" title="避障行为"><svg><use href="#i-sense"/></svg><svg class="senseAxes" viewBox="0 0 12 24"><path stroke="none" fill="currentColor" d="M6 0 0 7h4v4h4V7h4zM6 24l-6-7h4v-4h4v4h4z"/></svg><span id="avoidLabel">刹停</span><svg class="chev"><use href="#i-down"/></svg></button>
+ <button id="more" title="设置" data-icon="more"></button>
+ </div>
+ <div id="leftOps">
+ <button class="round" id="launch" title="起飞 · 空格" data-icon="fly"></button><span id="launchText">起飞</span>
+ </div>
+ <div id="camOps">
+ <button class="round" title="横竖拍切换" id="portrait" data-icon="portrait"></button>
+ <button class="round" title="拍照 / 录像" id="swap" data-icon="switch"></button>
+ <button id="shoot" title="开始录像 · F"><i></i></button>
+ <span id="format">16∶9</span><span id="recLabel" hidden>00:00</span>
+ </div>
+ <div id="lens"><button id="zoom" class="round" title="切换焦距">1×</button></div>
+ <div id="stickL" class="stick"></div><div id="stickR" class="stick"></div>
+ <div id="tilter" title="偏离中点越远，云台转动越快。松手停止，双击回中"><div id="scale"><span id="degrees">0°</span></div><div id="handle"><svg><use href="#i-down"/></svg><i></i><svg><use href="#i-down"/></svg></div></div>
+ <div id="bottom">
+ <button id="miniBtn" title="地图 · M"><canvas id="mini"></canvas><span id="mapCaption"><svg><use href="#i-map"/></svg><b id="mapTag">选择起飞点</b></span></button>
+ <div id="meters">
+ <div><svg><use href="#i-h"/></svg><strong id="alt">0.0<small>m</small></strong><span id="vs">0.0<small>km/h</small></span></div>
+ <div><svg class="right"><use href="#i-h"/></svg><strong id="dist">0.0<small>m</small></strong><span id="hs">0.0<small>km/h</small></span></div>
+ </div>
+ <div class="spacer"></div>
+ <div id="access">
+ <div id="utils"><button title="切换视角 · V" id="viewMode" data-icon="frame"></button><button id="modelBtn" title="机身模型" data-icon="cube"></button><button id="helpBtn" title="操作说明 · ?" data-icon="key"></button><button title="全屏" id="fullBtn" data-icon="full"></button></div>
+ <div id="storage"><button id="galleryBtn" title="本次拍摄" data-icon="gallery"></button><svg><use href="#i-sd"/></svg><span id="capacity">40:05</span></div>
+ </div>
+ </div>
+ <div id="lossTip" hidden><svg><use href="#i-noWifi"/></svg>图传信号已断开</div>
+ <div id="flightNotices">
+  <div id="alert" hidden></div><div id="linkHint" hidden></div>
+  <div id="notify" hidden></div>
+ </div>
+</main>
+<div id="linkScreen" role="dialog" aria-modal="true" aria-labelledby="linkTitle" aria-describedby="linkNote" hidden>
+ <div>
+  <svg viewBox="0 0 160 44" aria-hidden="true"><path d="M4 40 23 3l19 37-19-9Z" fill="currentColor"/><path d="M62 22h9m18 0h9M72 14l16 16m-16 0 16-16"/><rect x="127" y="3" width="25" height="38" rx="2"/><path d="M128 35h23"/><circle cx="139.5" cy="38" r=".75"/></svg>
+  <h2 id="linkTitle">飞机与手机断开连接</h2>
+  <p id="linkNote" aria-live="polite"></p><span id="linkDetail"></span>
+  <button id="linkRetry">重新连接</button><button id="linkExit">返回首页</button>
+ </div>
+</div>
+<div id="flash"></div>
+<div id="overlay" hidden>
+ <section id="settings" class="sheet" hidden>
+ <header><h2>飞行设置</h2><button data-close data-icon="close"></button></header>
+ <div class="sectionBody">
+ <div class="tabs"><button data-tab="safety">安全</button><button data-tab="control">操控</button><button data-tab="camera">相机</button></div>
+ <div id="safety">
+ <h3>避障行为</h3><div class="choices" id="avoidChoice"><button data-val="bypass">绕行</button><button data-val="brake">刹停</button><button data-val="off">关闭</button></div>
+ <p id="obstacleNote"></p>
+ <div class="row">避障雷达<button id="radarToggle" role="switch" aria-label="避障雷达" aria-checked="true" class="toggle on"></button></div>
+ <div class="row">避障提示音<button id="beepToggle" role="switch" aria-label="避障提示音" aria-checked="true" class="toggle on"></button></div>
+ <div class="row">飞行语音<button id="sfxToggle" role="switch" aria-label="飞行语音" aria-checked="true" class="toggle on"></button></div>
+ <h3>飞行限制</h3><div class="row">最大飞行高度<b>60 m</b></div><div class="row">最大飞行距离<b>不限</b></div>
+ <div class="row">适飞区<span id="zoneInfo">未设置</span></div>
+ <div class="row"><span>适飞区文件</span><span class="zoneOps"><button id="zoneImportBtn" class="tiny">导入 TXT</button><button id="zoneResetBtn" class="tiny">恢复默认</button></span></div>
+ <input type="file" id="zoneFile" accept=".txt,text/plain" hidden>
+ <div class="row">满电续航<span>17 分钟 · 带桨叶保护罩</span></div>
+ <div class="row">剩余时间<span id="leftTime">17′00″</span><button id="replaceBattery" class="tiny">更换电池</button></div>
+ <button class="wide" id="resetBtn">回到起飞点并复位</button>
+ </div>
+ <div id="control" hidden>
+ <h3>飞行挡位</h3><div id="gearChoice" class="choices"><button data-val="C">C 平稳</button><button data-val="N">N 普通</button><button data-val="S">S 运动</button></div>
+ <p id="gearNote"></p>
+ <h3>摇杆模式</h3><div id="handChoice" class="choices"><button data-val="2">美国手</button><button data-val="1">日本手</button><button data-val="3">中国手</button></div>
+ <p id="axesHelp"></p>
+ <div class="row">拟真模式<button id="realism" class="toggle" role="switch" aria-label="拟真模式" aria-checked="false"></button></div>
+ <p id="realNote">操控延迟随距离和信号质量在 100–300 毫秒间变化。超过 30 米高度后，机载画面每隔 8–20 秒轻微左右摆动，最大偏转 1.5°。</p>
+ <div class="row">模拟图传<span id="linkStats">未开启</span></div>
+ <p>无遮挡时图传距离约 300 米。隔着 1、2、3 栋楼时，参考距离约 150、100、80 米。楼体厚度和机身姿态会影响信号，连续多重遮挡容易断联。树木和薄障碍物不计入遮挡。</p>
+ <p>弱信号时预览可能卡顿。断联 10 秒后自动返航，信号稳定后可重新操控。连续失联 60 秒将提示飞机丢失。</p>
+ <div class="row">飞行时显示摇杆<button id="pads" role="switch" aria-checked="true" aria-label="飞行时显示摇杆" class="toggle on"></button></div>
+ <div class="row">速度单位<button id="units" class="tiny">km/h</button></div>
+ <button class="wide" id="helpLink">查看操作说明</button>
+ </div>
+ <div id="camera" hidden><h3>相机视角</h3><div id="viewChoice" class="choices"><button data-val="fpv">机载视角</button><button data-val="chase">跟飞视角</button></div>
+ <h3>构图辅助</h3>
+ <div class="row">三分线<button id="framing" class="toggle" role="switch" aria-label="三分线"></button></div>
+ <div class="row">对角线<button id="diagonal" class="toggle" role="switch" aria-label="对角线"></button></div>
+ <div class="row">中心点<button id="crosshair" class="toggle" role="switch" aria-label="中心点"></button></div>
+ <h3>云台</h3>
+ <div class="row">最大俯仰速度<span id="rateVal">60°/s</span></div>
+ <input aria-label="最大俯仰速度" type="range" id="gimbalRate" min="10" max="100" step="5" value="60">
+ <div class="row">云台俯仰<span id="angleVal">0°</span></div><input type="range" id="angle" min="-90" max="70" value="0">
+ <button class="wide" id="centerGimbal">云台回中</button>
+ <p>照片保留完整 4∶3 画面。横拍从上下裁切至 16∶9，竖拍预览保留 4∶3 画面，两侧暗区不会录入中央的 9∶16 视频。录制期间锁定比例。保存的画面不含黑边和操控界面。</p></div>
+ </div></section>
+ <section id="drawer" class="sheet" hidden><header><h2>DJI Neo 2</h2><button data-close data-icon="close"></button></header>
+ <div class="sectionBody"><p>故乡漫游 · 竹林家院　·　模拟飞行 DEMO</p>
+ <button class="item" id="drawerMap"><svg><use href="#i-map"/></svg>飞行地图</button>
+ <button class="item" id="drawerDrone"><svg><use href="#i-cube"/></svg>查看机身模型</button>
+ <button class="item" id="drawerHelp"><svg><use href="#i-key"/></svg>操作说明</button>
+ <button class="item" id="drawerAlbum"><svg><use href="#i-gallery"/></svg>本次拍摄</button>
+ <button class="wide" data-close>返回飞行</button></div></section>
+ <section id="help" class="sheet" hidden>
+ <header><h2>操作说明</h2><button data-close data-icon="close"></button></header>
+ <div class="sectionBody">
+ <p id="stickHelp"></p>
+ <div id="keyRows"></div>
+ <h3>试飞提示</h3><p>可在地图上选择空地或屋顶。点「起飞」后长按圆形按钮 1.2 秒。确认框关闭 1 秒后飞机起飞，升至 0.5 米即可操控。地面待机时隐藏双摇杆。</p>
+ <p>距返航点水平距离不足 20 米时，只能长按降落。达到 20 米后，可在弹窗里选择降落或返航，长按 1.2 秒确认。键盘操作起降时先按一次空格，再按住空格。远处返航可点按再长按 R。下拉升降杆至飞机在平面上方 0.5 米悬停，继续下拉 1 秒也可以降落。</p>
+ <p>降落中仍可平移、转向和下拉加速。上推超过 30% 可取消降落。进入最后 0.5 米时，云台用半秒回中，之后可继续调节。选择能容纳机身的平坦地面或屋顶，落地后桨叶再转 1 秒。</p>
+ <p>默认使用机载第一人称。起降不会切换视角。按 V 可自行切换跟飞视角。竖拍保留 4∶3 画面的全部高度，从中央裁切 9∶16。</p>
+ <p>在「设置 → 操控」中切换美国手、日本手或中国手，当前浏览器会记住选择。拟真模式会模拟操控延迟、高空轻微摆动和图传中断。遇到弱信号时可升高越过遮挡物或靠近起飞点。</p>
+ <p>在「设置 → 相机」中可以同时开启三分线和对角线。竖拍时两侧暗区用于观察取景框外的环境，保存的视频只包含中间的 9∶16 画面。松开云台拨杆后角度保持不变，双击中央手柄回中。</p>
+ <p>黄色 H 下方的圆点标出返航点，画面外用箭头提示方向。自动返航时，绿色引导带随飞行路线转弯、爬升或下降，顶部显示预计飞抵时间。点击红色取消按钮或拨动摇杆可以接管飞行。</p>
+ <p>右上角显示剩余飞行时间。电量耗尽后自动降落，停桨后可在「设置 → 安全」更换模拟电池。点击机身模型可查看随电量变化的四盏绿灯，灯态参考 <a href="https://dl.djicdn.com/downloads/DJI_Neo_2/UM/20260427/DJI_Neo_2_User_Manual_v1.2_zh_cn.pdf#page=69" target="_blank" rel="noopener">Neo 2 用户手册第 69 页</a>。</p>
+ <p>想比较避障效果，可在起飞后朝附近的房屋或树木持续推杆。关闭避障后，手动飞行时仍可独立使用雷达和提示音。自动返航始终开启避障，无法通过时会悬停。碰撞后会保留半秒画面，信号断开后可复位。</p>
+ <p>地图绿线内为适飞区。接近边界时飞机会减速并停住，自动返航不受此限制。可在「设置 → 安全」导入适飞区 TXT 或恢复默认。配套的《适飞区编辑器》可以重新绘制适飞区并导出 TXT。</p>
+ <p>在「设置 → 安全」中可分别开关避障雷达、避障提示音和飞行语音。起降、返航、拍照、录像、切换运动挡、接近适飞区边界、限高和低电量（20% / 10% / 3%）都有语音提醒。周围八个方向的障碍物越近，提示音越密集。</p>
+ <p>本网页是独立的模拟体验。村庄场景取自故乡漫游（竹林家院），操控与感知有简化。速度上限和带保护罩的续航参考 <a href="https://www.dji.com/uk/neo-2/specs?set_region=GB" target="_blank" rel="noopener">DJI Neo 2 官方规格</a>。平稳挡水平限速设为 3 m/s。</p>
+ </div></section>
+ <section id="album" class="sheet" hidden><header><h2>本次拍摄</h2><button data-close data-icon="close"></button></header><div class="sectionBody"><p id="albumNote">还没有拍摄内容。点击快门拍照或录像。</p><div id="shots"></div></div></section>
+ <section id="locator" hidden><canvas id="map" aria-label="故乡漫游地图，可拖动和缩放"></canvas>
+ <div id="mapBase">
+  <header><button title="返回飞行画面" data-close data-icon="back"></button><h2 id="mapTitle">选择起飞点</h2></header>
+  <span id="mapHint"></span>
+  <div id="presets"></div>
+  <div id="mapInfo">
+   <div><strong id="position"></strong><span id="coordinates"></span>
+    <span id="mapSignal" hidden><svg aria-hidden="true"><use href="#i-wifi"/></svg><span id="mapLink"></span></span>
+   </div>
+   <button id="confirmSite" class="primary">设为起飞点 <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+   <button id="mapOnly" data-close class="primary">返回飞行</button>
+  </div>
+ </div>
+ <div id="mapKey"><button id="zones" aria-pressed="true" title="显示或隐藏适飞区边界"><i></i>适飞区<svg viewBox="0 0 24 24"><path d="M2 12Q12-2 22 12 12 26 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="eyeOff" d="M4 4l16 16"/></svg></button><div id="north">N<svg viewBox="0 0 24 24"><path d="m12 1 8 21-8-5-8 5z" fill="#fff" stroke="none"/><path d="m12 1-8 21 8-5z" fill="#ff6b5d" stroke="none"/></svg></div></div>
+ <div id="mapTools">
+  <button id="fitZone" title="查看全图" aria-label="查看全图"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg></button>
+  <button id="locate" data-icon="locate" title="定位所选起飞点"></button><button id="gotoHome" data-icon="home" title="定位返航点"></button>
+  <button id="plus" aria-label="放大地图">+</button><button id="minus" aria-label="缩小地图">−</button>
+ </div>
+ <div id="mapScale"></div>
+ </section>
+ <section id="inspector" hidden>
+ <header><button data-close data-icon="back"></button><h2>DJI Neo 2</h2><span>机身模型</span><span id="modelBattery"></span></header>
+ <div id="info">
+   <div id="modelAngles" role="group" aria-label="模型视角">
+    <button data-pose="full">整机</button><button data-pose="front">机头</button><button data-pose="top">俯视</button><button data-pose="belly">机腹</button><button data-pose="rear">机尾</button>
+   </div>
+   <span>拖动旋转 · 双指或滚轮缩放</span><div class="modelActions"><button id="inspectBattery" class="wide" aria-pressed="false">查看电量灯</button><button id="spin" class="wide">启动桨叶</button></div></div>
+ </section>
+ <section id="preflight" hidden role="dialog" aria-modal="true" aria-labelledby="takeoffNote">
+  <button id="holdFly" aria-label="长按起飞" aria-describedby="takeoffNote">
+   <svg class="track" viewBox="0 0 248 248" aria-hidden="true">
+    <circle cx="124" cy="124" r="118"/>
+    <circle id="holdRing" cx="124" cy="124" r="118" pathLength="100" transform="rotate(-90 124 124)"/>
+   </svg>
+   <svg class="flyGlyph" aria-hidden="true"><use href="#i-fly"/></svg>
+   <b>起飞</b>
+  </button>
+  <p id="takeoffNote">长按起飞，起桨 1 秒后自动升至 0.5 米</p>
+ </section>
+ <section id="dialog" role="dialog" aria-labelledby="dialogName" aria-describedby="dialogDesc" class="sheet" hidden><h2 id="dialogName"></h2><p id="dialogDesc"></p><div id="actions"></div></section>
+</div>
+<script>window.gxBoot.stage(72,"正在接收模拟器程序");</script>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
+<!-- （注：内容由AI生成） -->
