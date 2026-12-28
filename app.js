@@ -6136,8 +6136,8 @@ if(window.VideoEncoder?.isConfigSupported&&window.VideoFrame){
 }
 const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,alpha:false,powerPreference:'high-performance',logarithmicDepthBuffer:true});
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.026,1650);
-/* 故乡漫游贴图（AVIF）：直接复用站点已有贴图资源（https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/），不重复内嵌 */
-const TEXURL={ground:"https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/ground.avif",home:"https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/home.avif",homeSurf:"https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/home-surf.avif",atlas:"https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/atlas.avif",yard:"https://cdn.jsdelivr.net/gh/wuyu2006/guxiang@main/assets/tex/yard.avif"};
+/* 故乡漫游贴图（AVIF）：直接复用站点已有贴图资源（./assets/tex/），不重复内嵌 */
+const TEXURL={ground:"./assets/tex/ground.avif",home:"./assets/tex/home.avif",homeSurf:"./assets/tex/home-surf.avif",atlas:"./assets/tex/atlas.avif",yard:"./assets/tex/yard.avif"};
 const loadImg=url=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('贴图加载失败'));im.src=url});
 const ASSETS={};
 
