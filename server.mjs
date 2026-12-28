@@ -71,7 +71,9 @@ export function createRelay({origins,key=HUB_KEY,local=false}){
  })
  server.on('upgrade',(req,socket,head)=>{
   const origin=req.headers.origin
-  const ip=req.socket.remoteAddress
+  // Use Railway's client address for throttling, without treating every
+  // player behind the same edge proxy as one client.
+  const ip=(process.env.RAILWAY_SERVICE_ID&&req.headers['x-real-ip'])||req.socket.remoteAddress
   if(!origins.includes(origin))return socket.destroy()
   const now=Date.now(),entry=attempts.get(ip)
   if(!entry||now-entry.start>60000)attempts.set(ip,{start:now,n:1})
@@ -123,7 +125,9 @@ export function createRelay({origins,key=HUB_KEY,local=false}){
   changed()
  }
  function move(p,m,now){
-  const d=pose(m.data)
+  // A tab cached before the update has no sender clock. Stamp it on arrival
+  // so those pilots remain visible to a new client through the rollout.
+  const d=pose(m.data&&m.data.t===undefined?{...m.data,t:now}:m.data)
   if(!d||p.state&&p.state.t>=d.t)return
   const changed=p.state?.s!==d.s
   p.state={...p.state,...d}

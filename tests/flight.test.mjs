@@ -145,6 +145,8 @@ test('relay confirms membership, validates modes, delivers chat and enforces cap
  assert.equal((await a.read('chat')).text,'收到')
  a.send({type:'state',data:pose()})
  assert.equal((await b.read('state')).data.g,-35)
+ b.send({type:'state',data:{x:3,y:2,z:5,yaw:0,p:0,r:0,s:'flying'}})
+ assert(Number.isFinite((await a.read('state')).data.t))
  a.ws.close()
  assert.equal((await b.read('leave')).owner,'蓝天·2')
 })

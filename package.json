@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.mjs", "test": "node --test" },
+  "scripts": { "start": "node server.mjs", "test": "node --test", "benchmark": "node benchmark.mjs" },
   "dependencies": { "ws": "8.23.4" }
 }
