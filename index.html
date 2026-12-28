@@ -540,7 +540,7 @@ body:has(#overlay.inspect) #lostView{display:none}
 
 </style>
 <link rel="stylesheet" href="./flight.css">
-<link rel="modulepreload" href="./three.module.js"><link rel="modulepreload" href="./app.js?v=flight2"></head>
+<link rel="modulepreload" href="./three.module.js"><link rel="modulepreload" href="./app.js?v=yard3"><link rel="preload" as="image" href="./assets/tex/ground.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/home.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/home-surf.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/atlas.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/yard.avif" type="image/avif"></head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol viewBox="0 0 24 24" id="i-back"><path d="M15.8 3 6.8 12l9 9"/></symbol>
@@ -658,7 +658,7 @@ body:has(#overlay.inspect) #lostView{display:none}
   }
   function problem(e){
     const message=String(e.reason?.message||e.message||'');
-    fail(/webgl|context/i.test(message)?'无法启动三维画面，请检查浏览器的硬件加速设置':'加载失败，请检查文件是否完整后重试');
+    fail(/webgl|context/i.test(message)?'无法启动三维画面，请检查浏览器的硬件加速设置':/贴图/.test(message)?'村庄贴图加载失败，请刷新或升级浏览器':'加载失败，请检查文件是否完整后重试');
   }
   function recover(message){
     clearTimeout(fadeTimer);clearTimeout(hideTimer);
@@ -939,7 +939,7 @@ body:has(#overlay.inspect) #lostView{display:none}
  <div id="roomFeedback" role="status" hidden></div>
 </dialog>
 <script>window.gxBoot.stage(72,"正在接收模拟器程序");</script>
-<script type="module" src="./app.js?v=flight2"></script>
+<script type="module" src="./app.js?v=yard3"></script>
 </body>
 </html>
 <!-- （注：内容由AI生成） -->

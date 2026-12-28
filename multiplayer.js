@@ -1,5 +1,5 @@
 import {Session,Updates,cleanCode} from './network.js'
-import {formation,pilotColor} from './formation.js'
+import {formation,pilotColor} from './formation.js?v=yard3'
 import {clean,validName,validCode,safeText,safeName,prohibited,Throttle} from './community.js'
 const $=id=>document.getElementById(id)
 const el=(tag,t,cls)=>{

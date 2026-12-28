@@ -10,7 +10,9 @@ import {HUB_KEY} from './protocol.js'
 import {clean,validCode,validName,Throttle,prohibited} from './community.js'
 
 const staticFiles=new Set(['index.html','flight.css','app.js','network.js','community.js','protocol.js',
- 'formation.js','materials.js','quality.js','multiplayer.js','sounds.js','three.module.js'])
+ 'formation.js','quality.js','multiplayer.js','sounds.js','three.module.js',
+ 'assets/tex/atlas.avif','assets/tex/ground.avif','assets/tex/home.avif',
+ 'assets/tex/home-surf.avif','assets/tex/yard.avif'])
 const states=new Set(['ground','select','spool','takingoff','flying','returning','landing','crashed'])
 const send=(p,msg)=>{if(p.readyState===WebSocket.OPEN)p.send(typeof msg==='string'?msg:JSON.stringify(msg))}
 const fail=(p,code,message)=>send(p,{type:'error',code,message})
@@ -62,7 +64,7 @@ export function createRelay({origins,key=HUB_KEY,local=false}){
   if(local&&staticFiles.has(file)){
    try{
     const data=await readFile(new URL(file,import.meta.url))
-    res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8')
+    res.setHeader('Content-Type',file.endsWith('.avif')?'image/avif':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html; charset=utf-8')
     return res.end(data)
    }catch{return res.writeHead(404).end()}
   }

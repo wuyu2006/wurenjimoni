@@ -1,12 +1,11 @@
-import {installMultiplayer} from './multiplayer.js';
+import {installMultiplayer} from './multiplayer.js?v=yard3';
 import {Quality} from './quality.js';
 
 
-import {villageSurfaces} from './materials.js';
 import * as T from "./three.module.js";
 await window.gxBoot.paint(76,"正在启动三维引擎");
 /* ===================== 故乡漫游 · 村庄场景（取自 wuyu2006/guxiang 在线版，接入无人机模拟器） ===================== */
-function buildVillage(T, scene, renderer, cam) {
+function buildVillage(T, scene, renderer, cam, ASSETS) {
 const PI=Math.PI, deg=PI/180, clamp=(x,l,r)=>Math.min(r,Math.max(l,x));
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)];
 function imgTex(img,repeat){const m=new T.Texture(img);m.colorSpace=T.SRGBColorSpace;m.anisotropy=8;if(repeat)m.wrapS=m.wrapT=T.RepeatWrapping;m.needsUpdate=true;return m}
@@ -1833,14 +1832,16 @@ function landscape(){
 
 
 /*<GXKIT2>*/
-// Facade regions in the procedurally drawn sheet.
+// Reference-sampled materials share one packed texture.
 const uvTable={"xOld": [0.004557, 0.517216, 0.188151, 0.477545], "xTile": [0.201823, 0.632485, 0.393229, 0.362275], "xRoof": [0.604167, 0.653443, 0.301432, 0.341317], "xYard": [0.004557, 0.30988, 0.278646, 0.196856], "xL3": [0.292318, 0.329341, 0.020833, 0.177395], "xR3": [0.322266, 0.329341, 0.020833, 0.177395], "xL2": [0.352214, 0.336078, 0.019531, 0.170659], "xR2": [0.380859, 0.336078, 0.019531, 0.170659], "xL1": [0.409505, 0.342066, 0.01888, 0.164671], "xR1": [0.4375, 0.342066, 0.01888, 0.164671], "xWindow3": [0.465495, 0.370509, 0.107422, 0.136228], "xDoor3": [0.582031, 0.372754, 0.05599, 0.133982], "xCurtainR": [0.647135, 0.373503, 0.104167, 0.133234], "xDoor2": [0.760417, 0.373503, 0.054688, 0.133234], "xSlate": [0.824219, 0.378743, 0.049479, 0.127994], "xCurtain2": [0.882812, 0.38997, 0.09375, 0.116766], "xWall": [0.004557, 0.19012, 0.110677, 0.109281], "xFan": [0.124349, 0.191617, 0.089193, 0.107784], "xBroken": [0.222656, 0.212575, 0.16276, 0.086826], "xBalcony3": [0.004557, 0.097305, 0.790365, 0.082335], "xBalcony2": [0.004557, 0.005988, 0.769531, 0.080838], "xTop": [0.783203, 0.066617, 0.041016, 0.02021]}
 let atlasTexture
 function fineMaterials(){
  atlasTexture=imgTex(ASSETS.atlas)
  mat('photo',atlasTexture)
  const yard=imgTex(ASSETS.yard)
- mat('yard',yard,{transparent:true,depthWrite:false})
+ // This is a transparent detail layer above the paving. A grounded FPV
+ // camera can sit below it, so the underside must never occlude the yard.
+ mat('yard',yard,{transparent:true,depthWrite:false,side:T.FrontSide})
  mat('steel',null,{color:0xe0e7e6})
  mat('lamp',null,{emissive:0x320701})
  mat('windowGlow',mats.glass.map)
@@ -4107,7 +4108,6 @@ function divide(e){
 }
 
 
-const ASSETS=villageSurfaces(DATA,uvTable,homeUV)
 const groundTexture=imgTex(ASSETS.ground)
 const skyLight=new T.HemisphereLight(0xe5edff,0xffe1bd,1.69),sun=new T.DirectionalLight(0xffedd8,2.17),moon=new T.DirectionalLight(0x8ca8df,0)
 const skyTint={value:0},farCol=new T.Color(0xe5ebeb),fog=new T.FogExp2(0xe4e8e1,.0038)
@@ -4174,9 +4174,9 @@ function setupVillage(){
  Object.assign(sun.shadow.camera,{left:-168,right:168,bottom:-147,top:147,near:.5,far:360})
  sun.shadow.bias=-.00022;sun.shadow.normalBias=.048
  sun.shadow.camera.updateProjectionMatrix()
- const sky=new T.Mesh(new T.SphereGeometry(805,48,24),new T.ShaderMaterial({uniforms:{dusk:skyTint,toLinear:{value:0}},side:T.BackSide,depthWrite:false,
+ const sky=new T.Mesh(new T.SphereGeometry(805,48,24),new T.ShaderMaterial({uniforms:{dusk:skyTint,skySample:{value:homeSheet},toLinear:{value:0}},side:T.BackSide,depthWrite:false,
  vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 d;uniform float dusk;uniform float toLinear;
+ fragmentShader:`varying vec3 d;uniform float dusk;uniform sampler2D skySample;uniform float toLinear;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*4375.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
  void main(){
@@ -4188,7 +4188,8 @@ function setupVillage(){
  vec3 color=mix(horizon,zenith,pow(min(1.,h*1.73),.67));
  vec2 uv=p.xz/(h+.08)*2.4;
  float f=noise(uv)*.54+noise(uv*2.1)*.26+noise(uv*4.3)*.145+noise(uv*9.)*.07;
- float cirrus=noise(uv*.66+2.8)*.32+f*.15;
+ vec2 st=abs(fract(vec2(.06,.14)+p.xz*.257/(h+.117))*2.-1.);
+ float cirrus=texture2D(skySample,vec2(.645,.152)+st*vec2(.331,.264)).r;
  float blend=smoothstep(.063,.419,h)*(.19*smoothstep(.44,.8,f)+.66*smoothstep(.21,.57,cirrus+f*.27));
  color=mix(color,mix(vec3(.988,.98,.955),vec3(.38,.34,.49),dusk),blend);
  float starNoise=noise(p.xz*380.0+vec2(11.7,5.3));
@@ -6150,8 +6151,20 @@ if(window.VideoEncoder?.isConfigSupported&&window.VideoFrame){
 const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,alpha:true,powerPreference:'high-performance',logarithmicDepthBuffer:true});
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.026,1650);
 const graphics=new Quality(navigator,renderer.capabilities.maxTextureSize);
+/* 故乡漫游贴图（AVIF）：直接复用站点已有贴图资源（./assets/tex/），不重复内嵌 */
+const TEXURL={ground:"./assets/tex/ground.avif",home:"./assets/tex/home.avif",homeSurf:"./assets/tex/home-surf.avif",atlas:"./assets/tex/atlas.avif",yard:"./assets/tex/yard.avif"};
+const loadImg=url=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('贴图加载失败'));im.src=url});
+const ASSETS={};
+
+window.gxBoot.stage(80,'正在解码村庄贴图');
+let gxTexturesReady=0;
+const gxTextureKeys=Object.keys(TEXURL);
+await Promise.all(gxTextureKeys.map(async k=>{
+ ASSETS[k]=await loadImg(TEXURL[k]);
+ window.gxBoot.stage(80+8*(++gxTexturesReady)/gxTextureKeys.length,'正在解码村庄贴图');
+}));
 await window.gxBoot.paint(89,'正在搭建村庄与飞行环境');
-const city=buildVillage(T,scene,renderer,camera);
+const city=buildVillage(T,scene,renderer,camera,ASSETS);
 renderer.shadowMap.enabled=!!graphics.profile.shadow;
 groundAtFn=city.groundAt;
 await window.gxBoot.paint(95,'正在准备飞行器与地图');
@@ -8442,7 +8455,7 @@ function comfort(on){
 comfort(prefs.read('comfort','0')==='1')
 $('comfort').onclick=()=>{comfort(!f.comfort);prefs.write('comfort',+f.comfort)}
 const online=installMultiplayer({
- url:HUB_SERVER,sign:hubProof,randomCode:hubRandomCode,
+ url:HUB_SERVER,sign:hubProof,randomCode:hubRandomCode,lens:()=>view==='chase'?1:zoom,
  f,drone,scene,camera,prefs,graphics,batteryLights,drawHangar,roomMode,returnLobby,nearSite,clearInput,
  get battery(){return batteryPercent()},get tilt(){return tilt},get state(){return takeoffAt?'spool':f.state},
  start(){lobby(true)},

@@ -43,7 +43,12 @@ function silhouette(){
  return batch
 }
 
-export function formation({scene,drone,camera,f,session,batteryLights,graphics,flash}){
+// Keep the same apparent size threshold at 2x. The extra 10% on the way
+// out prevents flickering as two pilots hover near the changeover distance.
+export function fullDetailRange(level,zoom,retained=false){
+ return (level===0?4.5:7.8)*zoom*(retained?1.1:1)
+}
+export function formation({scene,drone,camera,f,session,batteryLights,graphics,flash,lens}){
  const peers=session.remotes,guide=$('teamGuide')
  const v=new T.Vector3(),pose=new T.Object3D(),bodies=[],ordered=[],occupied=[]
  let batch=null,pin='',lastLabel=0,guideId='',bounds=[],measured=0
@@ -103,6 +108,8 @@ export function formation({scene,drone,camera,f,session,batteryLights,graphics,f
  }
  function update(now,dt,draw){
   ordered.length=0
+  const zoom=lens()
+  let candidates=0
   for(const r of peers.values()){
    if(now-r.seen>5500){remove(r.id);continue}
    if(!r.stepAt||now>=r.stepAt){
@@ -113,17 +120,31 @@ export function formation({scene,drone,camera,f,session,batteryLights,graphics,f
    }
    if(!r.speech.hidden&&r.until<now)r.speech.hidden=true
    r.stale=now-r.seen>2400
-   if(!draw||r.stale||r.state==='select'||r.dist<.19||r.dist>65&&pin!==r.id){r.tag.hidden=true;continue}
-   if(r.dist<3)r.gimbal=(r.gimbal??r.tilt??0)+((r.tilt??0)-(r.gimbal??r.tilt??0))*(1-Math.exp(-dt*10))
+   if(!draw||r.stale||r.state==='select'||r.dist<.19||r.dist>65&&pin!==r.id){r.tag.hidden=true;r.detailed=false;continue}
+   r.candidate=r.dist<=fullDetailRange(graphics.level,zoom,r.detailed)
+   if(r.candidate)candidates++
    ordered.push(r)
   }
-  ordered.sort((a,b)=>a.dist-b.dist)
+  // If the pool fills up, give visible aircraft priority over ones behind
+  // the pilot. Only project candidates when there is actual contention.
+  if(candidates>graphics.profile.detail){
+   for(const r of ordered){
+    r.inFrame=false
+    if(!r.candidate)continue
+    const a=r.cur
+    v.set(a.x,a.y+.0254,a.z).project(camera)
+    r.inFrame=v.z>=-1&&v.z<=1&&Math.abs(v.x)<=1.05&&Math.abs(v.y)<=1.05
+   }
+   ordered.sort((a,b)=>Number(b.inFrame)-Number(a.inFrame)||a.dist-b.dist)
+  }else ordered.sort((a,b)=>a.dist-b.dist)
   let near=0,far=0
   for(const r of ordered){
    const a=r.cur
    pose.position.set(a.x,a.y+.0254,a.z)
    pose.rotation.set(a.p,-a.yaw,a.r,'YXZ')
-   if(r.dist<(graphics.level===0?1.5:2.6)&&near<graphics.profile.detail){
+   r.detailed=r.candidate&&near<graphics.profile.detail
+   if(r.detailed){
+    r.gimbal=(r.gimbal??r.tilt??0)+((r.tilt??0)-(r.gimbal??r.tilt??0))*(1-Math.exp(-dt*10))
     const rig=model(near++),root=rig.root
     root.position.copy(pose.position)
     root.quaternion.copy(pose.quaternion)
@@ -131,6 +152,7 @@ export function formation({scene,drone,camera,f,session,batteryLights,graphics,f
     rig.setBattery(batteryLights(r.battery??100,now))
     rig.update(dt,r.state==='crashed'||r.state==='ground'?0:.88,r.gimbal||0,a.p,a.r)
    }else if(r.dist<65){
+    r.gimbal=r.tilt
     if(!batch){batch=silhouette();scene.add(batch)}
     pose.updateMatrix()
     batch.setMatrixAt(far++,pose.matrix)

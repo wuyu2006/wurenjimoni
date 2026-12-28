@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
-import {createHmac} from 'node:crypto'
+import {createHmac,createHash} from 'node:crypto'
 import {once} from 'node:events'
 import {WebSocket} from 'ws'
 import {Session,Updates,acceptPose,advancePose,findRoom} from '../network.js'
 import {validName,prohibited,Throttle,unpack} from '../community.js'
 import {Quality} from '../quality.js'
+import {fullDetailRange} from '../formation.js'
 import {createRelay,relayInterval} from '../server.mjs'
 
 function pose(x=0,t=0){
@@ -71,6 +72,14 @@ test('burst jitter, stale packets, wraparound, prolonged stalls and relocation',
  assert(acceptPose(r,pose(120,400),2100))
  assert.equal(r.cur.x,120)
 })
+test('nearby aircraft stay detailed at 1x and 2x with a margin on exit',()=>{
+ for(const [level,expected] of [[0,4.5],[1,7.8],[2,7.8],[3,7.8],[4,7.8]]){
+  for(const zoom of [1,2]){
+   assert.equal(fullDetailRange(level,zoom),expected*zoom)
+   assert(fullDetailRange(level,zoom,true)>expected*zoom)
+  }
+ }
+})
 test('frame time adaptation with cooldown and manual override',()=>{
  const q=new Quality({hardwareConcurrency:2,deviceMemory:2},4096)
  assert.equal(q.level,0)
@@ -94,9 +103,27 @@ test('identity and chat filter on both sides of the relay',()=>{
  assert(!r.allow('world',400))
  assert(r.allow('world',3000))
 })
-test('no image downloads, embedded photos or measuring overlay',async()=>{
- const src=(await Promise.all(['app.js','index.html','flight.css','multiplayer.js','materials.js'].map(p=>readFile(new URL('../'+p,import.meta.url),'utf8')))).join('\n')
- assert(!/data:image|\.avif|\.png|\.jpg|\.webp|new Image\(|<img\b|mapScale|remoteBeam|\u5927\u7586|\b\x44\x4a\x49\b/i.test(src))
+test('village uses the original five textures, including the transparent courtyard surface',async()=>{
+ const textures={
+  atlas:'32ba3cada23c3051fcd9142497535383c36f02b4f455e40d2461cc7f58838653',
+  ground:'60abdf167a40667374f23eba8583ad5e5d240748c5e50fad9844d9f3db69e688',
+  'home-surf':'45ae6ba568962e31e84f45173a8ae2d21877fa4c28f9b857727eeff346296a9d',
+  home:'5712f97c1190f3d954f87f21a5796514c88685133f27d1964c40001528e5f7e5',
+  yard:'998d221466cf963565ece8a58050a1622b48cbf1b56e2f41c991857a60b235c5'
+ }
+ const src=await readFile(new URL('../app.js',import.meta.url),'utf8')
+ for(const [name,digest] of Object.entries(textures)){
+  const path='assets/tex/'+name+'.avif'
+  const file=await readFile(new URL('../'+path,import.meta.url))
+  assert.equal(createHash('sha256').update(file).digest('hex'),digest,name)
+  assert(src.includes(path))
+ }
+ assert.match(src,/mat\('yard',yard,\{[^}]*transparent:true[^}]*side:T\.FrontSide/)
+})
+test('multiplayer uses no additional images or measuring overlay',async()=>{
+ const src=(await Promise.all(['app.js','index.html','flight.css','multiplayer.js','formation.js'].map(p=>readFile(new URL('../'+p,import.meta.url),'utf8')))).join('\n')
+ const ui=src.replaceAll(/\.\/assets\/tex\/(?:atlas|ground|home-surf|home|yard)\.avif/g,'')
+ assert(!/data:image|\.avif|\.png|\.jpg|\.webp|<img\b|mapScale|remoteBeam|\u5927\u7586|\b\x44\x4a\x49\b/i.test(ui))
 })
 test('relay confirms membership, validates modes, delivers chat and enforces capacity',{timeout:8000},async t=>{
  const origin='http://127.0.0.1',key='local-test'
