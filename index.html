@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#182431">
-<title>DJI Neo 2 · 故乡漫游模拟飞行</title>
+<title>Neo 2 · 故乡漫游模拟飞行</title>
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
 :root{color-scheme:dark;--t:clamp(14px,2.05vmin,22px);--margin:max(3.3vw,env(safe-area-inset-left),env(safe-area-inset-right),14px);--pad:clamp(116px,32vmin,305px);--round:clamp(44px,7.5vmin,83px);--mint:#2de790;--fog:rgba(13,23,35,.55);--shadow:0 1px 4px #06102199;--top:max(2.3vh,env(safe-area-inset-top));--bottom:max(2.9vh,env(safe-area-inset-bottom))}
 html,body{background:#19232e;color:white;font:500 var(--t)/1.35 "Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;position:fixed;inset:0;margin:0;overflow:hidden;font-variant-numeric:tabular-nums}
@@ -431,7 +431,6 @@ body:has(#overlay.inspect) #lostView{display:none}
 #presets{display:grid;grid-auto-rows:minmax(3.75em,9.6vh);gap:.46em;overflow-y:auto;scrollbar-width:thin}
 #presets,#presets *{touch-action:pan-y}
 #presets button{display:flex;justify-content:start;padding:.37em;border-radius:.68em;gap:.73em;font-weight:550;background:#ffffff08;border:1px solid #ffffff0d}
-#presets img{object-fit:cover;height:100%;width:32%;border-radius:.4em;pointer-events:none}
 #presets button:hover{background:#ffffff19}
 #presets button.chosen{background:#47edb31c;color:#74f9c2;border-color:#50e5b3ad}
 #presets button b{font:600 .9em/1.55em "Segoe UI",sans-serif;width:1.55em;border-radius:50%;background:#ffffff17;text-align:center;margin-right:-.28em}
@@ -464,9 +463,6 @@ body:has(#overlay.inspect) #lostView{display:none}
 #mapTools button+button{border-top:1px solid #ffffff1c}
 #mapTools button[aria-pressed=true]{color:#56efb0;background:#47edb311}
 #mapTools svg{width:1.23em}
-#mapScale{position:absolute;bottom:var(--inset);right:var(--inset);white-space:nowrap;font-size:.86em;text-align:center;font-weight:600;line-height:1.7;border-bottom:2px solid #fff;text-shadow:0 1px 4px #061822,0 1px 2px #061822;pointer-events:none}
-#mapScale:before,#mapScale:after{content:"";position:absolute;bottom:0;height:4px;width:2px;background:white}
-#mapScale:before{left:0}#mapScale:after{right:0}
 #locator button:focus-visible{outline:2px solid #74ffc4;outline-offset:-3px}
 @media(orientation:landscape) and (min-width:576px),(orientation:landscape) and (max-height:459px){
  #locator.airborne #mapBase{top:var(--inset);transform:none}
@@ -498,8 +494,7 @@ body:has(#overlay.inspect) #lostView{display:none}
  #mapHint{margin-top:-.5em}
  #presets{display:flex;overflow:auto;gap:.54em;scroll-snap-type:x proximity;scrollbar-width:none;flex-shrink:0}
  #presets,#presets *{touch-action:pan-x}
- #presets button{display:grid;grid-template-columns:auto 1fr;gap:.38em .56em;padding:.36em .36em .45em;scroll-snap-align:start;flex:0 0 7.65em;font-size:.96em}
- #presets img{grid-column:span 2;width:100%;height:min(4.4em,7.7vh)}
+ #presets button{flex:0 0 auto;padding:.76em .88em;scroll-snap-align:start;font-size:.96em}
  #presets button.chosen:after{display:none}
  #mapInfo{padding-top:.73em;gap:.46em;flex-direction:row;justify-content:space-between;align-items:center}
  #mapInfo .primary{width:auto;flex-shrink:0;min-height:3em;padding:.72em .86em}
@@ -507,11 +502,10 @@ body:has(#overlay.inspect) #lostView{display:none}
  #coordinates{font-size:.81em;white-space:normal}
  #mapTools{top:var(--map-mid,32%)}
  #mapKey{top:max(var(--inset),env(safe-area-inset-top))}
- #mapScale{bottom:auto;top:calc(max(var(--inset),env(safe-area-inset-top)) + 1em);left:1.7em}
  #mapTools button{height:2.32em;width:2.32em}
 }
 @media(max-width:575px) and (max-height:650px) and (min-height:460px){
- #mapHint,#presets img{display:none}
+ #mapHint{display:none}
  #locator #mapBase{padding:.66em .9em;gap:.47em}
  #presets button{padding:.64em .36em}
  #mapTools button{height:1.9em;width:1.9em}
@@ -544,105 +538,9 @@ body:has(#overlay.inspect) #lostView{display:none}
 @media(prefers-reduced-motion:reduce){#load,#load .gx-progress{transition:none}#load .gx-rotor,#load .gx-air,#load .gx-progress:before{animation:none}}
 
 
-/* ===== 联机大厅首页 ===== */
-#home{position:absolute;inset:0;z-index:6;display:flex;overflow:auto;padding:clamp(14px,3vh,30px) var(--margin);background:radial-gradient(900px 480px at 82% -8%,#1c5a4f66,transparent 62%),linear-gradient(165deg,#0b1621f2,#0f2230f2 55%,#0b1824f5);backdrop-filter:blur(14px);touch-action:pan-y}
-#home *{touch-action:pan-y}
-#home .hub{width:min(1000px,100%);margin:auto;display:flex;flex-direction:column;gap:clamp(12px,2vh,18px)}
-.hubHead{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.hubBrand{display:flex;align-items:center;gap:12px}
-.hubLogo{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#1d5b4f,#123a52);border:1px solid #2de79055;color:#7dffcf}
-.hubLogo svg{width:28px;height:28px}
-.hubBrand h1{font-size:clamp(1.1em,2.1vmin,1.45em);margin:0;font-weight:700;letter-spacing:.02em}
-.hubBrand p{margin:2px 0 0;color:#8fa8bb;font-size:.82em}
-.srvPill{display:inline-flex;align-items:center;gap:.55em;padding:.55em 1em;border-radius:2em;background:#0e1d29cc;border:1px solid #ffffff22;color:#cfe3f2;font-size:.86em;touch-action:manipulation}
-.srvPill i{width:.62em;height:.62em;border-radius:50%;background:#f0b95a;box-shadow:0 0 8px currentColor}
-.srvPill[data-state="online"] i{background:#2de790}
-.srvPill[data-state="offline"] i,.srvPill[data-state="authfail"] i{background:#ff7165}
-.srvPill small{color:#9db4c6}
-.srvPill[data-state="connecting"] i{animation:hubPulse 1.1s ease-in-out infinite}
-@keyframes hubPulse{50%{opacity:.25}}
-.hubUser{display:flex;align-items:center;gap:12px;background:#ffffff0d;border:1px solid #ffffff17;border-radius:15px;padding:10px 14px}
-.hubUser label{font-size:.88em;color:#a9bdcd;white-space:nowrap}
-.hubUser input{flex:1}
-#home input,#room input,#room select{width:100%;min-width:0;background:#ffffff12;border:1px solid #ffffff26;border-radius:.62em;padding:.62em .82em;color:#fff;font:inherit;font-size:.95em;outline:none;user-select:text;-webkit-user-select:text;touch-action:manipulation}
-#home input:focus,#room input:focus{border-color:#2de79099;background:#ffffff1c}
-#home input::placeholder,#room input::placeholder{color:#7f95a8}
-.hubGrid{display:grid;grid-template-columns:1.32fr .95fr;gap:14px;align-items:start}
-.hubCard{background:#ffffff0d;border:1px solid #ffffff17;border-radius:18px;padding:16px 16px 15px;backdrop-filter:blur(6px)}
-.hubCard h2{margin:0;font-size:1.02em;font-weight:650}
-.hubCardHead{display:flex;align-items:center;gap:.6em;margin-bottom:.75em}
-.hubCardHead h2{margin-right:auto}
-.hubCardHead span{color:#8ea4b6;font-size:.8em}
-.roomList{display:grid;gap:.55em;max-height:46vh;overflow:auto;padding-right:2px;touch-action:pan-y}
-.roomItem{display:block;width:100%;text-align:left;white-space:normal;background:#ffffff0f;border:1px solid #ffffff17;border-radius:.8em;padding:.72em .85em;transition:background .14s,transform .16s,border-color .14s;touch-action:manipulation}
-.roomItem:hover{background:#ffffff1c;border-color:#2de79055}
-.roomItem:active{transform:scale(.985)}
-.roomItem:disabled{opacity:.55}
-.riTop{display:flex;align-items:center;gap:.55em}
-.riTitle{flex:1;min-width:0;font-weight:650;font-size:.98em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.riCode{margin-left:0;flex-shrink:0;font-size:.76em;color:#8ff5cb;background:#2de7901c;border:1px solid #2de79045;padding:.12em .55em;border-radius:2em}
-.riReal{flex-shrink:0;font-size:.72em;color:#ffd08a;background:#ffb4541a;border:1px solid #ffb45455;padding:.1em .52em;border-radius:2em;white-space:nowrap}
-.riDesc{margin:.28em 0 0;color:#a9bdcd;font-size:.84em;line-height:1.5;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.riMeta{display:flex;gap:.85em;margin-top:.4em;color:#8ea4b6;font-size:.8em}
-.riMeta .riJoin{margin-left:auto;color:#7dffcf;font-weight:600}
-.roomEmpty{border:1px dashed #ffffff2b;border-radius:.8em;padding:1.6em 1em;text-align:center;color:#94a9ba;font-size:.9em;line-height:1.7}
-.roomEmpty b{display:block;color:#c7d8e6;font-size:1.05em;margin-bottom:.15em}
-.hubFormRow{display:flex;gap:.55em}
-.hubFormRow .primary{flex:1}
-#createForm{display:grid;gap:.42em;margin-top:.8em;padding-top:.8em;border-top:1px solid #ffffff17}
-#createForm .fgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:.4em .6em}
-#createForm .field{display:flex;flex-direction:column;min-width:0}
-#createForm .field.span2{grid-column:1/-1}
-#createForm .field label{margin-top:0}
-@media(max-width:520px){#createForm .fgrid{grid-template-columns:1fr}#createForm .field.span2{grid-column:auto}}
-#createForm label{display:flex;align-items:center;justify-content:space-between;color:#a9bdcd;font-size:.82em;margin-top:.25em}
-#createForm label.hubCheck{display:flex;align-items:center;justify-content:space-between;gap:.9em;margin-top:.4em;padding:.62em .78em;border:1px solid #ffffff1c;border-radius:.62em;background:#ffffff0a;color:#dbeaf5;font-size:.88em;cursor:pointer;touch-action:manipulation}
-#createForm label.hubCheck:hover{border-color:#2de79055;background:#ffffff10}
-#createForm label.hubCheck span{display:block;min-width:0}
-#createForm label.hubCheck b{display:block;font-weight:600;color:#e4f2fb}
-#createForm label.hubCheck small{display:block;margin-top:.18em;color:#8aa0b2;font-size:.82em;line-height:1.45;font-weight:400}
-#home input[type="checkbox"]{width:1.25em;height:1.25em;min-height:0;flex:none;padding:0;border:0;background:none;accent-color:#2de790;cursor:pointer;box-shadow:none}
-#home .tiny{padding:.5em .8em;background:#ffffff1a;border-radius:.6em}
-#home select{width:100%;min-width:0;min-height:2.95em;appearance:none;-webkit-appearance:none;background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9bccd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .8em center/1.05em;border:1px solid #ffffff26;border-radius:.62em;padding:.62em 2.4em .62em .82em;color:#fff;font:inherit;font-size:.95em;outline:none;cursor:pointer;touch-action:manipulation}
-#home select:focus{border-color:#2de79099;background-color:#ffffff1c}
-#home select option{background:#101a20;color:#fff}
-.hubJoinRow{display:flex;gap:.55em;margin-bottom:.65em}
-.hubJoinRow input{flex:1}
-.hubDivider{display:flex;align-items:center;gap:.7em;color:#7f95a8;font-size:.78em;margin:.85em 0 .55em}
-.hubDivider:before,.hubDivider:after{content:"";flex:1;height:1px;background:#ffffff1c}
-.hubNote{color:#8aa0b2;font-size:.8em;line-height:1.6;margin:.75em 0 0}
-#homeTip{margin-top:.2em;color:#ffd08a;font-size:.9em;text-align:center;min-height:1.2em}
-.lockNote{margin:.1em 0 .55em;padding:.5em .72em;border-radius:.55em;background:#ffb4541a;border:1px solid #ffb4544d;color:#ffd9a6;font-size:.82em;line-height:1.55}
-#homeTip[data-kind="err"]{color:#ff8f84}
-#homeTip[data-kind="ok"]{color:#8ff5cb}
-#room .roomMetaCard{background:#ffffff10;border-radius:.8em;padding:.85em 1em;margin-bottom:.3em}
-#room .roomMetaCard h3{margin:.05em 0 .25em}
-#room .roomMetaRow{display:flex;align-items:center;gap:.7em;padding:.35em 0;font-size:.9em;color:#a9bdcd}
-#room .roomMetaRow b{color:#dffaf0;letter-spacing:.04em}
-#room .roomMetaRow button{margin-left:auto}
-#room .roomMembers{list-style:none;margin:0;padding:0;display:grid;gap:.35em}
-#room .roomMembers li{display:flex;align-items:center;gap:.55em;background:#ffffff0d;border-radius:.55em;padding:.5em .72em;font-size:.92em}
-#room .roomMembers li small{margin-left:auto;color:#8ea4b6;font-size:.82em}
-#room .roomMembers li.me{background:#2de79016;border:1px solid #2de79040}
-.chatLog{height:min(190px,24vh);overflow:auto;background:#00000030;border-radius:.65em;padding:.6em .75em;font-size:.9em;line-height:1.55;touch-action:pan-y;user-select:text;-webkit-user-select:text}
-.chatLog .cm{margin:.12em 0;word-break:break-word}
-.chatLog .cm b{color:#8ff5cb;font-weight:600;margin-right:.35em}
-.chatLog .cs{color:#8ea4b6;font-size:.9em;margin:.12em 0}
-.chatForm{display:flex;gap:.5em;margin:.55em 0 1.1em}
-.chatForm input{flex:1}
-#roomChip{position:absolute;top:calc(var(--top) + 3.15em);left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:.42em;padding:.34em .85em;border-radius:2em;background:#0e1c29d9;border:1px solid #2de7904d;color:#c9f8e4;font-size:.82em;z-index:2;backdrop-filter:blur(8px)}
-#roomChip svg{width:1.15em;height:1.15em}
-.remoteTag{position:absolute;left:0;top:0;transform:translate(-50%,-160%);display:flex;align-items:center;gap:.28em;padding:.12em .5em .12em .38em;border-radius:.6em;background:#0b1723d9;border:1px solid var(--c,#2de79088);color:#e9fff7;font-size:.78em;line-height:1.35;white-space:nowrap;pointer-events:none;will-change:transform;text-shadow:var(--shadow);z-index:1}
-.remoteTag svg{width:1.05em;height:1.05em;color:var(--c,#2de790)}
-.remoteTag i{font-style:normal;color:#9fc3b5;font-size:.86em}
-body.in-lobby #hud{display:none!important}
-@media(max-width:840px){
- .hubGrid{grid-template-columns:1fr}
- .roomList{max-height:34vh}
- #home{padding-top:max(12px,env(safe-area-inset-top))}
-}
 </style>
-<link rel="modulepreload" href="./three.module.js"><link rel="modulepreload" href="./app.js"><link rel="preload" as="image" href="./assets/tex/ground.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/home.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/home-surf.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/atlas.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/yard.avif" type="image/avif"></head>
+<link rel="stylesheet" href="./flight.css">
+<link rel="modulepreload" href="./three.module.js"><link rel="modulepreload" href="./app.js?v=flight2"></head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol viewBox="0 0 24 24" id="i-back"><path d="M15.8 3 6.8 12l9 9"/></symbol>
@@ -671,6 +569,17 @@ body.in-lobby #hud{display:none!important}
 <symbol viewBox="0 0 24 24" id="i-gallery"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="9" r="1.7"/><path d="m3 18 6-5 3 3 4-5 6 6"/></symbol>
 <symbol viewBox="0 0 24 24" id="i-turn"><path d="M3 15a8 8 0 1 1 10 5m-11-9 1 5 5-2" stroke-width="2.2"/></symbol>
 <symbol viewBox="0 0 24 24" id="i-noWifi"><path d="M2 7.5Q7 4 10 4.2M14 4.2Q18 4.4 22 7.5M5 11Q9 8 12 8.5M19 11l-.8-.6M8.5 14.5q3.5-2.8 7 0M12 19h.1M3 2l18 20" stroke-width="2.4"/></symbol>
+<symbol id="i-crew" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2 20v-1a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v1M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14q3 0 3 3v9q0 3-3 3h-9l-6 3v-3q-2 0-2-3V7q0-3 3-3zM7 10h10m-10 4h6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V3H5q-2 0-2 2v10h2"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="m10 14 4-4M8 11l-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 1 0-6-6l-3 3"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10a8.2 8.2 0 1 0-1 6M20 4v6h-6"/></symbol>
+<symbol id="i-enter" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1q0-6 8-6t8 6v1"/></symbol>
+<symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 19v-2m5 2v-6m5 6V9m5 10V5" stroke-width="3"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="m16 4 4 4L8 20l-5 1 1-5zM13 7l4 4"/></symbol>
+<symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M17 12a5 5 0 1 1-5-5m0 5 7-7"/><circle cx="12" cy="12" r="1"/></symbol>
 </defs></svg>
 <canvas id="view"></canvas><canvas id="downlink" hidden></canvas><canvas id="lostView" hidden></canvas>
 <div id="load" role="status" aria-live="polite" aria-label="模拟器加载进度">
@@ -712,7 +621,7 @@ body.in-lobby #hud{display:none!important}
      <circle cx="80" cy="65" r="3.5" fill="#5df6bf" stroke="none"/>
     </g>
    </svg>
-   <div class="gx-sub">DJI NEO 2</div>
+   <div class="gx-sub">NEO 2</div>
    <div class="gx-name">故乡漫游</div>
    <div class="gx-trough" role="progressbar" aria-label="准备飞行" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="gx-progress"></div></div>
    <div class="gx-details"><p>正在接收飞行资源</p><output aria-live="off">0%</output></div>
@@ -749,7 +658,7 @@ body.in-lobby #hud{display:none!important}
   }
   function problem(e){
     const message=String(e.reason?.message||e.message||'');
-    fail(/webgl|context/i.test(message)?'无法启动三维画面，请检查浏览器的硬件加速设置':/贴图/.test(message)?'村庄贴图加载失败，请刷新或升级浏览器':'加载失败，请检查文件是否完整后重试');
+    fail(/webgl|context/i.test(message)?'无法启动三维画面，请检查浏览器的硬件加速设置':'加载失败，请检查文件是否完整后重试');
   }
   function recover(message){
     clearTimeout(fadeTimer);clearTimeout(hideTimer);
@@ -786,51 +695,44 @@ body.in-lobby #hud{display:none!important}
   window.gxBoot={stage,paint,fail,finish,recover,part,read};
   stage(0,'正在接收飞行资源');
 })();</script>
-<div id="home" hidden aria-label="联机大厅">
- <div class="hub">
-  <header class="hubHead">
-   <div class="hubBrand">
-    <span class="hubLogo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-drone"/></svg></span>
-    <div><h1>DJI Neo 2 · 故乡漫游</h1><p>模拟飞行 · 联机大厅</p></div>
+<div id="home" hidden>
+ <div class="lobbyFrame">
+  <div class="hangar">
+   <div class="wordmark"><span class="brandWing"><svg aria-hidden="true" viewBox="0 0 40 30"><path d="M1 6h12l9 18H10zM18 6h7l-3.4 7zM28 6h11L26 24l-2-5z" fill="currentColor" stroke="none"/></svg></span>故乡漫游</div>
+   <div class="stage" aria-hidden="true">
+    <div class="scope"><span>＋</span><span>＋</span><span>＋</span><span>＋</span></div>
+    <canvas id="airframe" width="960" height="620"></canvas>
    </div>
-   <button id="srvPill" class="srvPill" data-state="connecting" title="点击重新连接服务器"><i></i><span id="srvText">正在连接服务器…</span><small id="srvRtt"></small></button>
-  </header>
-  <div class="hubUser">
-   <label for="playerName">昵称</label>
-   <input id="playerName" maxlength="24" placeholder="输入你的昵称（最多 24 字）" autocomplete="nickname" spellcheck="false">
+   <div class="aircraft"><div><span class="modelLabel">模拟飞行</span><h1><strong>Neo 2</strong></h1></div>
+    <button id="singleBtn"><svg><use href="#i-fly"/></svg>单机飞行</button>
+   </div>
   </div>
-  <div class="hubGrid">
-   <section class="hubCard" aria-label="房间列表">
-    <div class="hubCardHead"><h2>房间列表</h2><span id="roomsMeta"></span><button id="roomRefresh" class="tiny" title="刷新房间列表">刷新</button></div>
-    <div id="roomList" class="roomList"></div>
-   </section>
-   <section class="hubCard" aria-label="创建或加入房间">
-    <div class="hubCardHead"><h2>加入房间</h2></div>
-    <div class="hubJoinRow">
-     <input id="joinCode" maxlength="24" placeholder="输入房间号" autocomplete="off" spellcheck="false">
-     <button id="joinBtn" class="primary">加入</button>
+  <section class="lobbyPanel" aria-label="联机大厅">
+   <header class="lobbyTop"><h2 id="lobbyTitle">联机大厅</h2>
+    <button id="srvPill" title="刷新连接状态"><svg><use href="#i-signal"/></svg><span id="srvText">连接中</span><small id="srvRtt"></small></button>
+   </header>
+   <label class="pilotField" for="playerName"><svg><use href="#i-user"/></svg><span>昵称</span><input id="playerName" maxlength="12" autocomplete="nickname" placeholder="输入昵称" spellcheck="false"><svg><use href="#i-edit"/></svg></label>
+   <div id="lobbyActions">
+    <div class="joinActions">
+     <button id="createBtn" class="mintBtn" aria-controls="createForm"><svg><use href="#i-plus"/></svg>创建房间</button>
+     <form id="joinForm"><input id="joinCode" aria-label="房间号或邀请链接" placeholder="输入房间号" maxlength="512" autocapitalize="characters" spellcheck="false" autocomplete="off"><button id="joinBtn" type="submit">加入<svg><use href="#i-enter"/></svg></button></form>
     </div>
-    <button id="createBtn" class="wide" aria-expanded="false"><b aria-hidden="true" style="font-size:1.25em;line-height:1;font-weight:500">+</b>创建房间</button>
-    <div id="createForm" hidden>
-     <div class="fgrid">
-      <div class="field"><label for="crRoom"><span>房间号</span><button id="newCode" class="tiny" type="button">随机</button></label>
-      <input id="crRoom" maxlength="24" placeholder="例如：8F3K2A" autocomplete="off" spellcheck="false"></div>
-      <div class="field"><label for="crMax">人数上限</label>
-      <select id="crMax"><option value="2">2 人</option><option value="4">4 人</option><option value="8" selected>8 人</option><option value="12">12 人</option><option value="16">16 人</option></select></div>
-      <div class="field span2"><label for="crTitle">房间名称</label>
-      <input id="crTitle" maxlength="24" placeholder="例如：周末夜航" autocomplete="off" spellcheck="false"></div>
-      <div class="field span2"><label for="crDesc">房间简介</label>
-      <input id="crDesc" maxlength="80" placeholder="选填，一句话介绍这个房间" autocomplete="off" spellcheck="false"></div>
-     </div>
-     <label class="hubCheck" for="crReal"><span><b>开启拟真模式</b><small>模拟操控延迟、图传遮挡与断联；房间创建后不可更改</small></span><input id="crReal" type="checkbox"></label>
-     <div class="hubFormRow" style="margin-top:.55em"><button id="crCancel" class="tiny" type="button">取消</button><button id="crSubmit" class="primary" type="button">创建并进入</button></div>
+    <div class="listHead"><h3>公开房间</h3><span id="roomsMeta"></span><button id="roomRefresh" title="刷新房间列表" aria-label="刷新房间列表"><svg><use href="#i-refresh"/></svg></button></div>
+    <div id="roomList"></div>
+   </div>
+   <form id="createForm" hidden>
+    <label>房间名称<input id="crTitle" maxlength="20" placeholder="默认使用你的昵称" autocomplete="off"></label>
+    <div class="createRow">
+     <label>房间号<span><input id="crRoom" maxlength="16" autocomplete="off" spellcheck="false"><button id="newCode" type="button" title="换一个房间号" aria-label="换一个房间号"><svg><use href="#i-refresh"/></svg></button></span></label>
+     <label>人数上限<select id="crMax"><option value="2">2 人</option><option value="4">4 人</option><option value="8" selected>8 人</option><option value="12">12 人</option><option value="16">16 人</option></select></label>
     </div>
-    <div class="hubDivider"><span>或</span></div>
-    <button id="singleBtn" class="wide"><svg aria-hidden="true"><use href="#i-fly"/></svg>单机飞行（不联机）</button>
-    <p class="hubNote">进入房间后，同房间队友的无人机位置和朝向会实时同步显示。拟真模式在创建房间时设定，进房后不可更改。服务器首次连接可能需要等待几秒唤醒。</p>
-   </section>
-  </div>
-  <div id="homeTip" role="status" hidden></div>
+    <label>简介（选填）<input id="crDesc" maxlength="60" placeholder="告诉队友在哪里集合" autocomplete="off"></label>
+    <label class="modeChoice"><span><b>拟真模式</b><small>模拟操控延迟和图传断联，进房后锁定</small></span><input type="checkbox" id="crReal" role="switch"></label>
+    <div class="createFooter"><button type="button" id="crCancel">返回</button><button id="crSubmit" type="submit" class="mintBtn">创建并进入<svg><use href="#i-enter"/></svg></button></div>
+   </form>
+   <details id="useNotice"><summary>仅供航拍学习 · 严禁非法测绘</summary><p>本网站仅用于学习航拍和模拟飞行。场景依据航拍照片建模，未经实地测绘，房屋尺寸、位置及地形与实际情况存在差异。地图仅供游戏内导航，严禁用于非法测绘、工程测量或现实飞行决策。</p></details>
+   <div id="homeTip" role="status" hidden><span></span><button id="cancelJoin" hidden>取消</button></div>
+  </section>
  </div>
 </div>
 <main id="hud">
@@ -838,7 +740,7 @@ body.in-lobby #hud{display:none!important}
  <svg id="navGuide" style="display:none" viewBox="0 0 24 24" aria-label="返航点在画面外"><path fill="currentColor" stroke="#544408" stroke-width=".7" d="M22 12 3 2l5 10-5 10z"/></svg><canvas id="radar"></canvas>
  <div id="bar">
  <button id="back" data-icon="back" title="飞行菜单"></button><i class="divider"></i>
- <button id="device" title="查看飞行器模型">DJI Neo 2</button>
+ <button id="device" title="查看飞行器模型">Neo 2</button>
  <button id="state" title="飞行信息"><b></b><span id="status">可起飞</span></button>
  <button id="mode" class="compact" title="切换飞行挡位"><span id="gear">N 普通挡</span><svg><use href="#i-down"/></svg></button>
  <div class="spacer"></div>
@@ -847,7 +749,7 @@ body.in-lobby #hud{display:none!important}
  <button id="sense" class="compact" title="避障行为"><svg><use href="#i-sense"/></svg><svg class="senseAxes" viewBox="0 0 12 24"><path stroke="none" fill="currentColor" d="M6 0 0 7h4v4h4V7h4zM6 24l-6-7h4v-4h4v4h4z"/></svg><span id="avoidLabel">刹停</span><svg class="chev"><use href="#i-down"/></svg></button>
  <button id="more" title="设置" data-icon="more"></button>
  </div>
- <button id="roomChip" hidden title="打开联机房间"><svg aria-hidden="true"><use href="#i-wifi"/></svg><span id="roomChipText"></span></button>
+ <div id="teamGuide" hidden><i></i><span></span></div>
  <div id="leftOps">
  <button class="round" id="launch" title="起飞 · 空格" data-icon="fly"></button><span id="launchText">起飞</span>
  </div>
@@ -866,7 +768,13 @@ body.in-lobby #hud{display:none!important}
  <div><svg><use href="#i-h"/></svg><strong id="alt">0.0<small>m</small></strong><span id="vs">0.0<small>km/h</small></span></div>
  <div><svg class="right"><use href="#i-h"/></svg><strong id="dist">0.0<small>m</small></strong><span id="hs">0.0<small>km/h</small></span></div>
  </div>
- <div class="spacer"></div>
+ <div class="spacer" id="crewSlot">
+ <div id="crewDock" hidden>
+  <button id="roomChip"><svg><use href="#i-crew"/></svg><span id="roomChipText"></span><span id="chipNet"></span></button>
+  <button id="messageChip" title="队伍消息 · T" aria-label="队伍消息"><svg><use href="#i-chat"/></svg><b id="unread" hidden></b></button>
+ </div>
+ <div id="teamToast" role="status" hidden></div>
+ </div>
  <div id="access">
  <div id="utils"><button title="切换视角 · V" id="viewMode" data-icon="frame"></button><button id="modelBtn" title="机身模型" data-icon="cube"></button><button id="helpBtn" title="操作说明 · ?" data-icon="key"></button><button title="全屏" id="fullBtn" data-icon="full"></button></div>
  <div id="storage"><button id="galleryBtn" title="本次拍摄" data-icon="gallery"></button><svg><use href="#i-sd"/></svg><span id="capacity">40:05</span></div>
@@ -922,6 +830,11 @@ body.in-lobby #hud{display:none!important}
  <button class="wide" id="helpLink">查看操作说明</button>
  </div>
  <div id="camera" hidden><h3>相机视角</h3><div id="viewChoice" class="choices"><button data-val="fpv">机载视角</button><button data-val="chase">跟飞视角</button></div>
+ <h3>画质与光影</h3>
+ <div class="row"><label for="quality">渲染质量</label><select id="quality"><option value="auto">自动</option><option value="0">省电</option><option value="1">流畅</option><option value="2">均衡</option><option value="3">高清</option><option value="4">超清</option></select></div>
+ <p id="qualityLabel"></p>
+ <div class="row">舒适飞行<button id="comfort" class="toggle" role="switch" aria-label="舒适飞行"></button></div>
+ <p>降低水平转向速度，减轻镜头晃动和碰撞震动。云台补偿机身俯仰和横滚，俯仰可调范围为 −90° 至 +70°。</p>
  <h3>构图辅助</h3>
  <div class="row">三分线<button id="framing" class="toggle" role="switch" aria-label="三分线"></button></div>
  <div class="row">对角线<button id="diagonal" class="toggle" role="switch" aria-label="对角线"></button></div>
@@ -933,7 +846,7 @@ body.in-lobby #hud{display:none!important}
  <button class="wide" id="centerGimbal">云台回中</button>
  <p>照片保留完整 4∶3 画面。横拍从上下裁切至 16∶9，竖拍预览保留 4∶3 画面，两侧暗区不会录入中央的 9∶16 视频。录制期间锁定比例。保存的画面不含黑边和操控界面。</p></div>
  </div></section>
- <section id="drawer" class="sheet" hidden><header><h2>DJI Neo 2</h2><button data-close data-icon="close"></button></header>
+ <section id="drawer" class="sheet" hidden><header><h2>Neo 2</h2><button data-close data-icon="close"></button></header>
  <div class="sectionBody"><p>故乡漫游 · 竹林家院　·　模拟飞行 DEMO</p>
  <button class="item" id="drawerRoom"><svg><use href="#i-wifi"/></svg><span id="drawerRoomText">联机大厅</span></button>
  <button class="item" id="drawerMap"><svg><use href="#i-map"/></svg>飞行地图</button>
@@ -944,44 +857,27 @@ body.in-lobby #hud{display:none!important}
  <section id="help" class="sheet" hidden>
  <header><h2>操作说明</h2><button data-close data-icon="close"></button></header>
  <div class="sectionBody">
+ <h3>使用声明</h3><p>本网站仅用于学习航拍和模拟飞行。场景依据航拍照片建模，未经实地测绘，房屋尺寸、位置及地形与实际情况存在差异。地图仅供游戏内导航，严禁用于非法测绘、工程测量或现实飞行决策。</p>
  <p id="stickHelp"></p>
  <div id="keyRows"></div>
- <h3>试飞提示</h3><p>可在地图上选择空地或屋顶。点「起飞」后长按圆形按钮 1.2 秒。确认框关闭 1 秒后飞机起飞，升至 0.5 米即可操控。地面待机时隐藏双摇杆。</p>
+ <h3>联机操作</h3><p>P 打开队伍，T 打开消息。点地图上的队友昵称，地面可选附近空地，空中可切换方向引导。飞行操作不会因打开面板而暂停自动返航。聊天请勿发送广告、联系方式和不当内容。</p><h3>试飞提示</h3><p>可在地图上选择空地或屋顶。点「起飞」后长按圆形按钮 1.2 秒。确认框关闭 1 秒后飞机起飞，升至 0.5 米即可操控。地面待机时隐藏双摇杆。</p>
  <p>距返航点水平距离不足 20 米时，只能长按降落。达到 20 米后，可在弹窗里选择降落或返航，长按 1.2 秒确认。键盘操作起降时先按一次空格，再按住空格。远处返航可点按再长按 R。下拉升降杆至飞机在平面上方 0.5 米悬停，继续下拉 1 秒也可以降落。</p>
  <p>降落中仍可平移、转向和下拉加速。上推超过 30% 可取消降落。进入最后 0.5 米时，云台用半秒回中，之后可继续调节。选择能容纳机身的平坦地面或屋顶，落地后桨叶再转 1 秒。</p>
  <p>默认使用机载第一人称。起降不会切换视角。按 V 可自行切换跟飞视角。竖拍保留 4∶3 画面的全部高度，从中央裁切 9∶16。</p>
  <p>在「设置 → 操控」中切换美国手、日本手或中国手，当前浏览器会记住选择。拟真模式会模拟操控延迟、高空轻微摆动和图传中断。遇到弱信号时可升高越过遮挡物或靠近起飞点。</p>
  <p>在「设置 → 相机」中可以同时开启三分线和对角线。竖拍时两侧暗区用于观察取景框外的环境，保存的视频只包含中间的 9∶16 画面。松开云台拨杆后角度保持不变，双击中央手柄回中。</p>
  <p>黄色 H 下方的圆点标出返航点，画面外用箭头提示方向。自动返航时，绿色引导带随飞行路线转弯、爬升或下降，顶部显示预计飞抵时间。点击红色取消按钮或拨动摇杆可以接管飞行。</p>
- <p>右上角显示剩余飞行时间。电量耗尽后自动降落，停桨后可在「设置 → 安全」更换模拟电池。点击机身模型可查看随电量变化的四盏绿灯，灯态参考 <a href="https://dl.djicdn.com/downloads/DJI_Neo_2/UM/20260427/DJI_Neo_2_User_Manual_v1.2_zh_cn.pdf#page=69" target="_blank" rel="noopener">Neo 2 用户手册第 69 页</a>。</p>
+ <p>右上角显示剩余飞行时间。电量耗尽后自动降落，停桨后可在「设置 → 安全」更换模拟电池。点击机身模型可查看随电量变化的四盏绿灯。指示灯随电量变化。</p>
  <p>想比较避障效果，可在起飞后朝附近的房屋或树木持续推杆。关闭避障后，手动飞行时仍可独立使用雷达和提示音。自动返航始终开启避障，无法通过时会悬停。碰撞后会保留半秒画面，信号断开后可复位。</p>
  <p>地图绿线内为适飞区。接近边界时飞机会减速并停住，自动返航不受此限制。可在「设置 → 安全」导入适飞区 TXT 或恢复默认。配套的《适飞区编辑器》可以重新绘制适飞区并导出 TXT。</p>
  <p>在「设置 → 安全」中可分别开关避障雷达、避障提示音和飞行语音。起降、返航、拍照、录像、切换运动挡、接近适飞区边界、限高和低电量（20% / 10% / 3%）都有语音提醒。周围八个方向的障碍物越近，提示音越密集。</p>
- <p>本网页是独立的模拟体验。村庄场景取自故乡漫游（竹林家院），操控与感知有简化。速度上限和带保护罩的续航参考 <a href="https://www.dji.com/uk/neo-2/specs?set_region=GB" target="_blank" rel="noopener">DJI Neo 2 官方规格</a>。平稳挡水平限速设为 3 m/s。</p>
+ <p>本网页是独立的模拟体验。村庄场景取自故乡漫游（竹林家院），操控与感知有简化。平稳挡水平限速设为 3 m/s。</p>
  </div></section>
  <section id="album" class="sheet" hidden><header><h2>本次拍摄</h2><button data-close data-icon="close"></button></header><div class="sectionBody"><p id="albumNote">还没有拍摄内容。点击快门拍照或录像。</p><div id="shots"></div></div></section>
- <section id="room" class="sheet" hidden>
- <header><h2 id="roomPanelTitle">联机房间</h2><button data-close data-icon="close"></button></header>
- <div class="sectionBody">
-  <div class="roomMetaCard">
-   <h3 id="roomName">房间</h3>
-   <p id="roomDesc"></p>
-   <div class="roomMetaRow"><span>房间号</span><b id="roomCode"></b><button id="copyRoom" class="tiny">复制</button></div>
-   <div class="roomMetaRow"><span>人数</span><b id="roomCount"></b></div>
-   <div class="roomMetaRow"><span>拟真模式</span><b id="roomReal"></b></div>
-  </div>
-  <h3>房间成员</h3>
-  <ul id="roomMembers" class="roomMembers"></ul>
-  <h3>房间聊天</h3>
-  <div id="chatLog" class="chatLog"></div>
-  <form id="chatForm" class="chatForm"><input id="chatInput" maxlength="200" placeholder="输入消息…" autocomplete="off"><button class="primary" type="submit">发送</button></form>
-  <button id="leaveRoom" class="wide">退出房间 · 返回大厅</button>
- </div>
-</section>
  <section id="locator" hidden><canvas id="map" aria-label="故乡漫游地图，可拖动和缩放"></canvas>
  <div id="mapBase">
-  <header><button title="返回飞行画面" data-close data-icon="back"></button><h2 id="mapTitle">选择起飞点</h2></header>
-  <span id="mapHint"></span>
+  <header><button title="返回飞行画面" data-close data-icon="back"></button><h2 id="mapTitle">选择起飞点</h2><button id="mapCrew" hidden><svg><use href="#i-crew"/></svg><span></span></button></header>
+  <span id="mapHint"></span><small id="mapNotice">示意地图 · 仅供游戏导航，严禁非法测绘</small>
   <div id="presets"></div>
   <div id="mapInfo">
    <div><strong id="position"></strong><span id="coordinates"></span>
@@ -997,10 +893,10 @@ body.in-lobby #hud{display:none!important}
   <button id="locate" data-icon="locate" title="定位所选起飞点"></button><button id="gotoHome" data-icon="home" title="定位返航点"></button>
   <button id="plus" aria-label="放大地图">+</button><button id="minus" aria-label="缩小地图">−</button>
  </div>
- <div id="mapScale"></div>
+  <div id="mapMessage" hidden role="status"></div>
  </section>
  <section id="inspector" hidden>
- <header><button data-close data-icon="back"></button><h2>DJI Neo 2</h2><span>机身模型</span><span id="modelBattery"></span></header>
+ <header><button data-close data-icon="back"></button><h2>Neo 2</h2><span>机身模型</span><span id="modelBattery"></span></header>
  <div id="info">
    <div id="modelAngles" role="group" aria-label="模型视角">
     <button data-pose="full">整机</button><button data-pose="front">机头</button><button data-pose="top">俯视</button><button data-pose="belly">机腹</button><button data-pose="rear">机尾</button>
@@ -1020,8 +916,30 @@ body.in-lobby #hud{display:none!important}
  </section>
  <section id="dialog" role="dialog" aria-labelledby="dialogName" aria-describedby="dialogDesc" class="sheet" hidden><h2 id="dialogName"></h2><p id="dialogDesc"></p><div id="actions"></div></section>
 </div>
+<dialog id="room" aria-labelledby="roomName">
+ <header><div><h2 id="roomName"></h2><div class="crewMeta"><span id="roomCount"></span><span id="roomReal"></span><span id="roomNet"></span></div></div>
+ <button id="closeRoom" title="关闭" data-icon="close"></button></header>
+ <div id="roomNotice" hidden role="status"><span></span><button id="retryRoom">重试</button></div>
+ <div class="inviteRow"><button id="copyRoom" title="复制房间号"><b id="roomCode"></b><svg><use href="#i-copy"/></svg></button><button id="copyLink"><svg><use href="#i-link"/></svg>复制邀请链接</button></div>
+ <div class="crewTabs"><button id="showMembers" aria-pressed="true">队伍</button><button id="showChat" aria-pressed="false">消息<span></span></button></div>
+ <section id="memberPane">
+  <div class="memberScroll">
+   <p id="roomDesc"></p>
+   <ul id="roomMembers"></ul>
+   <p id="teamHint"></p>
+  </div>
+  <div class="crewPrefs"><label><input id="teamLabels" type="checkbox">队友标记</label><label><input id="teamMessages" type="checkbox">消息预览</label></div>
+  <div class="crewFooter"><button id="leaveRoom">退出房间</button><button class="mintBtn" id="returnFlight">继续飞行</button></div>
+ </section>
+ <section id="chatPane" hidden>
+  <div id="chatLog" role="log" aria-label="队伍聊天"></div>
+  <div id="quickChat"><button>来我这里集合</button><button>等我一下</button><button>收到</button></div>
+  <form id="chatForm"><input id="chatInput" aria-label="队伍消息" placeholder="发送给队友…" autocomplete="off" maxlength="100"><button class="mintBtn" type="submit">发送</button></form>
+ </section>
+ <div id="roomFeedback" role="status" hidden></div>
+</dialog>
 <script>window.gxBoot.stage(72,"正在接收模拟器程序");</script>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=flight2"></script>
 </body>
 </html>
 <!-- （注：内容由AI生成） -->

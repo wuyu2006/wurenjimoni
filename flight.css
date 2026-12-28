@@ -1,0 +1,312 @@
+/* Lobby. The only aircraft in this view is the simulator's own 3D model. */
+body.in-lobby #hud{display:none!important}
+#home,#room{
+ --accent:#66f1c1;--rim:#b1dfeb29;--muted:#a1b8c2;--wash:#c4edff0a;
+ font:500 15px/1.45 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+ color:#f0f8fb;font-variant-numeric:tabular-nums
+}
+#home,#home *,#room,#room *{touch-action:pan-y}
+#home{
+ position:absolute;inset:0;z-index:6;overflow:auto;overscroll-behavior:contain;
+ background:radial-gradient(ellipse 54% 76% at 28% 48%,#21504f 0,#102f36 40%,transparent 90%),
+ linear-gradient(120deg,#102831,#09181f 55%,#08151e)
+}
+#home:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#b2efef0a 1px,transparent 1px),linear-gradient(90deg,#b2efef0a 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(110deg,#0008,#000 35%,transparent 76%)}
+.lobbyFrame{position:relative;display:grid;align-items:center;grid-template-columns:minmax(0,1.2fr) minmax(396px,1fr);gap:5%;max-width:1490px;min-height:100%;margin:auto;padding:max(4vh,22px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-left)) max(4vh,22px,env(safe-area-inset-bottom))}
+.hangar{display:grid;grid-template-rows:auto 1fr auto;align-self:center;height:clamp(474px,76vh,746px);position:relative}
+.wordmark,.aircraft,.modelLabel,.lobbyTop,.listHead,.pilotField,.createFooter,.crewMeta,.crewFooter,.inviteRow,.crewPrefs,.crewTabs,#room header,#roomNotice,#quickChat,#chatForm,#crewDock,.roomItem,.roomItem footer,#roomMembers li,#homeTip{
+ display:flex;align-items:center;gap:10px
+}
+.wordmark{font-weight:680;letter-spacing:.13em;font-size:clamp(20px,1.75vw,26px)}
+.brandWing{color:var(--accent);display:flex;align-items:center}
+.brandWing svg{width:1.7em}
+.stage{position:relative;width:100%;pointer-events:none}
+.scope,#airframe,.scope:before,.scope:after{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.scope{width:min(76%,50vh);aspect-ratio:1;border:1px solid #9ffadb2b;border-radius:50%;background:radial-gradient(#8ac3bb40,transparent 68%)}
+.scope:before{content:"";width:116%;height:116%;border-radius:50%;border:1px dashed #a2f2dc26;box-shadow:inset 0 0 45px #63ffe508}
+.scope:after{content:"";width:96%;height:96%;border-radius:50%;background:repeating-conic-gradient(#adebdf66 0 .25deg,transparent .25deg 5deg);mask-image:radial-gradient(closest-side,transparent 97%,#000 97.5%)}
+.scope span{font:300 16px monospace;color:#9efbde78;position:absolute;transform:translate(-50%,-50%)}
+.scope span:nth-child(odd){left:-9%}.scope span:nth-child(even){left:109%}.scope span:nth-child(n+3){top:100%}
+#airframe{width:114%;height:121%;object-fit:contain;filter:drop-shadow(0 30px 22px #03151588)}
+.aircraft{justify-content:space-between;align-items:end}
+.aircraft h1{font-size:clamp(34px,4.2vw,66px);letter-spacing:-.055em;font-weight:350;line-height:1.1;margin:.18em 0 0}
+.aircraft strong{font-weight:670}
+.modelLabel{color:var(--accent);letter-spacing:.23em;font-size:13px}
+.modelLabel:before{content:"";height:2px;width:23px;background:currentColor}
+#singleBtn{background:#102d35b3;border:1px solid #a9dddf63;height:46px;padding:0 1.2em;border-radius:12px;font-weight:600}
+#singleBtn svg{color:var(--accent)}
+.lobbyPanel,#room{background:linear-gradient(135deg,#18303b,#11232f 60%,#0f202a);border:1px solid var(--rim);box-shadow:0 30px 78px #02090d55}
+.lobbyPanel{border-radius:24px;padding:clamp(22px,2.55vw,42px);min-width:0;position:relative}
+#home button,#room button{font-weight:600;touch-action:manipulation}
+#home button:focus-visible,#room button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#home svg,#room svg{width:1.32em;height:1.32em}
+#home .brandWing svg{width:1.78em;height:1.38em}
+#home .lobbyTop,#room header{padding:0;justify-content:space-between;gap:6px}
+.lobbyTop h2{font-size:clamp(24px,2vw,32px);letter-spacing:.025em;font-weight:680}
+#srvPill{width:auto;height:36px;gap:6px;color:#ffd39b;font-size:13px}
+#srvPill[data-state=online]{color:var(--accent)}
+#srvPill small{font-size:inherit;font-weight:450;color:#cadce4}
+#home input,#room input,#home select{color:inherit;background:none;border:none;font:inherit;user-select:text;-webkit-user-select:text;min-width:0;outline:none;touch-action:manipulation}
+#home input::placeholder,#room input::placeholder{color:#92a8b4;font-weight:400}
+.pilotField,#joinForm,#createForm input:not([type=checkbox]),#createForm select,#room #chatInput{
+ display:flex;flex:1;align-items:center;min-width:0;border-radius:11px;background:#0616206b;border:1px solid var(--rim);padding:0 14px;height:48px
+}
+#home .pilotField:focus-within,#joinForm:focus-within,#home #createForm input:focus,#home #createForm select:focus,#room #chatInput:focus{border-color:var(--accent)}
+.pilotField{margin:24px 0 14px;cursor:text;color:var(--muted);gap:8px}
+#home .pilotField input{width:0;flex:1;padding-left:8px;font-weight:600;color:white}
+#home .pilotField svg:last-child{width:16px;opacity:.78}
+.joinActions{display:grid;grid-template-columns:minmax(128px,2fr) minmax(196px,3fr);gap:12px}
+#home .mintBtn,#room .mintBtn{color:#0b332d;background:var(--accent);font-weight:680;border-radius:11px;min-height:44px;padding:0 1em}
+#joinForm{padding-right:4px}
+#joinCode{width:0;flex:1;padding:0}
+#joinBtn,#newCode{height:36px;padding:0 .72em;border-radius:8px;background:#9abdd61c;gap:4px}
+#home #joinBtn svg,#home #newCode svg{width:1em}
+.listHead{margin:24px 0 10px;padding-top:15px;border-top:1px solid var(--rim);gap:8px}
+.listHead h3{font-size:16px;margin:0}
+#roomsMeta{color:var(--muted);font-size:13px}
+#roomRefresh{height:36px;width:36px;margin-left:auto;border-radius:50%;color:#bfd4dc}
+#roomList,.memberScroll,#chatLog{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#90bdbb42 transparent;scrollbar-width:thin}
+#roomList{height:clamp(192px,30vh,336px)}
+.roomEmpty{display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;height:100%;color:var(--muted);font-size:13px;gap:4px}
+.roomEmpty b{color:#e1edef;font-size:16px;margin:8px 0 0}
+#home .roomEmpty svg{color:#79cbbb;width:44px;height:44px;stroke-width:1.1}
+.roomEmpty button{color:var(--accent);min-height:32px}
+.roomItem{width:100%;background:var(--wash);padding:14px;border-radius:12px;border:1px solid #fff1;text-align:left;justify-content:space-between;gap:8px;margin-bottom:8px;touch-action:pan-y!important}
+.roomItem:last-child{margin-bottom:0}
+.roomItem>div{min-width:0}
+.roomItem strong,.roomItem small,#roomName,#roomCode,#roomMembers b,#teamToast,#roomFeedback{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.roomItem small,.roomItem footer{color:var(--muted);font-size:12px;margin-top:4px;font-weight:500}
+.roomItem footer{flex-wrap:wrap;gap:4px 10px;white-space:normal;overflow-wrap:anywhere}
+.roomItem aside{display:flex;align-items:center;gap:7px;color:var(--accent);font-size:13px}
+.roomItem:disabled{opacity:.6}
+#homeTip,#roomNotice{background:#ffcd7412;color:#ffda99;justify-content:space-between;padding:9px 12px;border-radius:10px;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+#homeTip button,#roomNotice button{padding:6px;color:white}
+#homeTip[data-type=ok]{color:var(--accent);background:#67e3c010}
+#createForm{display:grid;gap:15px}
+#createForm label{display:grid;gap:6px;color:#c2d4db;font-size:13px;min-width:0}
+#home #createForm :is(input:not([type=checkbox]),select){width:100%;height:43px;flex:auto;font-size:15px;color:#fff}
+#crMax option{background:#10232c}
+.createRow{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}
+.createRow span{position:relative}
+#home #createForm #crRoom{padding-right:42px;letter-spacing:.07em}
+#newCode{position:absolute;right:5px;top:4px}
+#home .modeChoice{display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:5px 0 8px}
+.modeChoice b{color:#effaff;font-size:15px}
+.modeChoice small{display:block;margin-top:3px;font-size:12px}
+#home #crReal{appearance:none;background:#405560;width:42px;height:25px;flex:none;padding:3px;border-radius:24px;cursor:pointer}
+#crReal:before{content:"";display:block;width:19px;height:19px;background:white;border-radius:50%;transition:transform .15s}
+#home #crReal:checked{background:#20af84}
+#crReal:checked:before{transform:translateX(17px)}
+#crReal:focus-visible{outline:2px solid white}
+.createFooter button,.crewFooter button,#chatForm button,.inviteRow button,#quickChat button,#roomMembers button{padding:0 1.3em;min-height:43px;border-radius:10px;background:#bfd4ee13}
+.createFooter button:first-child,.crewFooter button:first-child{min-width:30%}
+.createFooter .mintBtn,.crewFooter .mintBtn{flex:1}
+@media(hover:hover){
+ #home button:not(:disabled):hover,#room button:hover{background-color:#cbeeff1a;filter:none}
+ #home button.mintBtn:hover,#room button.mintBtn:hover{background:#91ffd6}
+ #home .roomItem:hover,#singleBtn:hover{border-color:#87e5ca7a}
+}
+@media(max-width:1050px){
+ .lobbyFrame{padding-inline:max(3.8vw,env(safe-area-inset-left));gap:3%}
+ .lobbyPanel{padding:24px}
+}
+@media(max-height:600px) and (min-width:731px){
+ .hangar{height:84vh}.lobbyFrame{padding-block:12px}
+ .lobbyPanel{padding:16px 21px}#roomList{height:clamp(114px,calc(100vh - 248px),226px)}
+ .pilotField{margin:9px 0}.listHead{margin:10px 0 4px;padding-top:4px}
+ #joinForm,.pilotField{height:42px}#createForm{gap:9px}
+ #home .roomEmpty svg{height:32px}
+ .aircraft h1{font-size:29px}#singleBtn{height:40px;padding:0 .86em}
+}
+@media(max-width:730px),(orientation:portrait) and (max-width:960px){
+ #home{background:radial-gradient(ellipse 90% 42% at 78% 14%,#275651,transparent),#091922}
+ .lobbyFrame{grid-template-columns:100%;gap:0;max-width:600px;padding:0 max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-bottom))}
+ .hangar{height:clamp(174px,29vh,310px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:14px;padding:max(10px,env(safe-area-inset-top)) 10px 0}
+ .stage{position:absolute;width:53%;right:0;height:88%}
+ .scope{width:min(78%,21vh)}.scope span{display:none}
+ #airframe{width:113%;height:110%}
+ .aircraft{flex-direction:column;align-items:start;gap:14px}
+ .modelLabel{display:none}.aircraft h1{font-size:clamp(25px,6vw,40px);margin:0}
+ .wordmark{font-size:17px;gap:6px}
+ #singleBtn{padding:0 .9em;font-size:13px;height:39px}
+ .lobbyPanel{padding:20px;border-radius:20px}
+ .pilotField{margin:16px 0 12px}
+ #roomList{height:clamp(163px,calc(71vh - 287px),400px)}
+ .listHead{margin:18px 0 7px;padding-top:11px}
+ .joinActions{grid-template-columns:2fr 3fr;gap:9px}
+ #home input,#home #createForm :is(input:not([type=checkbox]),select),#room input{font-size:16px}
+ #home .mintBtn{padding:0 .6em}
+ #joinForm{padding-left:9px}
+ #joinBtn{padding-inline:.55em}
+}
+@media(max-width:405px){
+ #joinBtn svg{display:none}.lobbyPanel{padding:16px}#home{font-size:14px}.lobbyTop h2{font-size:22px}#home #joinCode{font-size:14px}
+}
+@media(max-width:346px){.joinActions{display:flex;flex-direction:column}#joinForm{flex:auto}#roomsMeta{font-size:11px}}
+
+/* A single modal works over both the flight map and the camera. */
+#room{
+ position:fixed;inset:0 0 0 auto;width:min(422px,100%);max-width:100%;height:100%;height:100dvh;max-height:100%;
+ margin:0;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) 20px;
+ border-width:0 0 0 1px;flex-direction:column;overflow:auto;outline:none
+}
+#room[open],#memberPane,#chatPane{display:flex;flex-direction:column}
+#room::backdrop{background:#020b1273}
+#room header>div{min-width:0}
+#roomName{margin:0 0 6px;font-size:21px}
+#closeRoom{flex:none;background:#ffffff0f;border-radius:50%}
+.crewMeta{font-size:12px;color:var(--muted);flex-wrap:wrap;gap:5px 12px}
+#roomNet,#copyLink,#teamHint,#showChat span{color:var(--accent)}
+.inviteRow{margin-block:19px 10px}
+.inviteRow button{font-size:13px;flex:1;padding-inline:.8em;min-width:0}
+#copyRoom{color:#f2fffd;font-size:15px;letter-spacing:.06em;user-select:text}
+.crewTabs{border-bottom:1px solid var(--rim);gap:24px}
+.crewTabs button{height:46px;border-bottom:2px solid transparent;color:var(--muted);font-size:16px}
+.crewTabs [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+#memberPane,#chatPane{flex:1;min-height:180px}
+.memberScroll,#chatLog{flex:1;padding-block:12px;overflow-wrap:anywhere}
+#roomMembers{padding:0;margin:0;list-style:none}
+#roomMembers li{border-bottom:1px solid #c0eef414;padding:13px 0;gap:11px}
+#roomMembers li>div{min-width:0;flex:1}
+#roomMembers i{background:var(--c);color:#09222a;border-radius:50%;width:33px;height:33px;display:grid;place-items:center;font-style:normal;font-weight:750}
+#roomMembers small,#roomDesc,#teamHint{color:var(--muted);font-size:13px;line-height:1.6}
+#roomMembers small{display:block;margin-top:3px}
+#roomMembers button{font-size:13px;color:var(--accent);min-height:36px;padding:0 10px}
+#roomMembers button.selected{color:#0f2c25;background:var(--accent)}
+#roomDesc{margin:2px 0 6px}
+.crewPrefs{margin:12px 0 20px;gap:20px;font-size:13px}
+.crewPrefs input{accent-color:var(--accent);width:17px;height:17px}
+.crewPrefs label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#leaveRoom{color:#ffac9e}
+#chatLog .msg{margin:6px 0 12px;max-width:90%;width:fit-content}
+#chatLog .mine{margin-left:auto;text-align:right}
+#chatLog b{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-bottom:4px}
+#chatLog .sys{color:var(--muted);text-align:center;font-size:12px;margin:.6em 0}
+#chatLog span{display:inline-block;padding:8px 12px;background:#ffffff0c;border-radius:4px 12px 12px;user-select:text;text-align:left}
+#chatLog .mine span{background:#27564d;border-radius:12px 4px 12px 12px}
+#quickChat{padding-block:12px;gap:6px;flex-wrap:wrap}
+#quickChat button{font-size:13px;padding:0 .85em;min-height:36px;border-radius:18px}
+#room #chatInput{height:44px}
+#roomFeedback{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:#05171e;padding:10px 18px;border-radius:8px;max-width:90%;pointer-events:none}
+#mapCrew{background:var(--glass);height:2.86em;padding:0 1em;border-radius:2em;border:1px solid #86f8d452;font-size:.9em;color:#78f8cc}
+#mapCrew svg{width:1.28em}
+#crewDock,#teamToast,#teamGuide,.remoteTag{
+ position:absolute;z-index:2;
+ background:#0b1c27e8;border-radius:11px;border:1px solid #c6fff03a;pointer-events:none;
+ box-shadow:0 2px 8px #0209152b;white-space:nowrap
+}
+#crewDock{gap:0}
+#crewDock button{min-height:36px;min-width:0;padding:0 12px;color:#e6fff8;font-size:clamp(12px,.82em,16px)}
+#crewDock svg{width:1.26em;color:#75f7c9}
+#roomChipText{overflow:hidden;text-overflow:ellipsis}
+#chipNet{color:#99e5ca;font-size:.92em}
+#crewDock.slow #chipNet,#roomNet.slow{color:#ffd484}
+#messageChip{position:relative;border-left:1px solid #ffffff24;flex:none}
+#unread{position:absolute;top:-6px;right:-5px;min-width:16px;height:16px;padding:0 3px;border-radius:9px;background:#f86750;font-size:11px;line-height:16px}
+#teamToast{padding:7px 12px;text-align:center;font-size:14px}
+#teamGuide,.remoteTag{left:0;top:0;display:flex;align-items:center;gap:5px;padding:4px 8px;font-size:clamp(11px,.78em,15px);border-radius:7px;color:white;z-index:1;transform:none}
+.remoteTag{border-color:var(--c);background:#091923bf}
+.remoteTag b{max-width:7em;overflow:hidden;text-overflow:ellipsis}
+.remoteTag small{font-size:.9em;color:var(--c)}
+.remoteTag:after{content:"";position:absolute;top:calc(100% + 5px);left:50%;width:6px;height:6px;background:var(--c);border-radius:50%;box-shadow:0 0 0 2px #112331}
+.remoteTag.pin{background:#071620f2;box-shadow:0 0 0 1px var(--c)}
+#teamGuide i{border-block:5px solid transparent;border-left:9px solid var(--c);margin-right:2px}
+#teamGuide span{color:var(--c)}
+#hud.noLink #crewDock,#hud.noLink #teamToast,#hud.noLink #teamGuide{display:none}
+
+
+@media(max-width:575px){
+ #mapKey{gap:6px}#mapCrew{padding:0 .7em}
+
+ #crewDock button{padding-inline:9px}
+ #teamToast{max-width:74vw}
+}
+@media(max-height:490px){
+ #room{padding-block:9px;font-size:14px}
+ #roomName{font-size:17px;margin-bottom:2px}
+ .inviteRow{margin:6px 0}.inviteRow button,.crewTabs button{min-height:34px;height:34px}
+ .crewPrefs{margin:6px 0}#memberPane,#chatPane{min-height:156px}
+ #quickChat{padding-block:5px}#quickChat button{min-height:32px}
+#crewDock button{min-height:32px}
+ #teamToast{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:360px){
+ #room:has(#chatPane:not([hidden])) .inviteRow{display:none}
+ #roomMembers li{padding-block:6px}
+}
+@media(prefers-reduced-motion:reduce){#home *,#room *{transition:none!important}}
+
+
+#useNotice{color:#9fb7c0;font-size:12px;line-height:1.65;border-top:1px solid var(--rim);padding-top:14px;margin-top:18px}
+#useNotice summary{cursor:pointer;width:fit-content}
+#useNotice p{margin:7px 0 0;color:#dae4ea}
+#mapNotice{color:#bdcdd1;font-size:.77em;line-height:1.45}
+#mapMessage{position:absolute;bottom:5%;left:56%;max-width:40%;color:white;padding:.55em 1em;border-radius:9px;transform:translateX(-50%);background:#102530f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#home .realTag{color:#ffc879}
+.remoteTag .speech{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#092619;background:#defdf2;border-radius:7px;padding:6px 9px;font-size:13px;max-width:min(190px,38vw);text-shadow:none}
+@media(max-width:575px),(orientation:portrait){
+ #mapMessage{bottom:calc(100% - var(--map-mid) - 12vh);max-width:74%;left:50%}
+ #mapNotice{margin-top:-.3em}
+}
+@media(max-height:580px){
+ #useNotice{margin-top:8px;padding-top:8px}#mapNotice{font-size:10px}
+}
+
+
+#quality{font:inherit;color:white;min-width:100px;background:#304351;padding:7px 12px;border-radius:.6em;border:1px solid #ffffff29}
+#qualityLabel{font-size:.8em}
+@media(orientation:landscape) and (max-height:520px){
+ #home #roomList{height:max(106px,calc(100dvh - 284px))}
+ .lobbyFrame{padding-block:9px}
+ .lobbyPanel{border-radius:16px}
+ #mapNotice{line-height:1.25}
+}
+@media(orientation:landscape) and (max-height:440px) and (max-width:730px){
+ .lobbyFrame{grid-template-columns:minmax(0,1fr) minmax(350px,58%);max-width:none;gap:4%;padding-inline:12px}
+ .hangar{display:grid;height:85vh;padding:0;gap:3px;align-items:center}
+ .aircraft{flex-direction:row;align-items:center;gap:4px}
+ .stage{position:relative;width:100%;height:100%}
+ .scope{width:min(75%,47vh)}
+ .aircraft h1{font-size:23px}
+ #singleBtn{padding:0 8px}
+ .lobbyPanel{padding:13px}
+ .pilotField{margin:7px 0}
+ .listHead{margin:6px 0;padding-top:2px}
+ #home .joinActions{display:grid}
+ #home .roomEmpty svg{width:24px;height:24px}
+ #useNotice{font-size:11px}
+}
+@media(orientation:landscape) and (max-width:612px){
+ .aircraft h1{display:none}
+ #singleBtn{width:100%}
+}
+
+
+/* Reserve the upper centre for the original flight UI and the view. In
+   landscape the crew controls occupy only free space between telemetry and
+   camera tools. Portrait uses the left edge, below the launch control. */
+#crewSlot{position:relative;min-width:0;display:flex;align-items:center;justify-content:center}
+#crewDock{position:relative;max-width:100%;bottom:auto;flex-shrink:1;min-width:0}
+#teamToast{position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);max-width:min(100%,32vw,350px)}
+#mapBase header #mapCrew{margin:0 0 0 auto;width:auto;max-width:43%;min-width:0;border-radius:9px;padding-inline:.66em;height:2.65em;font-size:.86em}
+#mapCrew span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(orientation:portrait){
+ #crewDock{position:fixed;left:var(--margin);top:max(26vh,calc(14vh + var(--round) + 2.72em));max-width:56vw}
+ #teamToast{position:fixed;left:var(--margin);bottom:39vh;max-width:78vw;transform:none;text-align:left}
+ #crewDock button{min-height:34px}
+}
+@media(orientation:landscape) and (max-height:450px){
+ #crewDock button{min-height:30px}
+ #teamToast{padding:4px 7px;bottom:calc(100% + 4px)}
+}
+@media(orientation:landscape) and (max-width:765px),(orientation:portrait) and (max-height:690px){
+ #chipNet{display:none}
+ #crewDock button{padding-inline:8px}
+}
+@media(orientation:landscape) and (max-height:660px){
+ #mapBase header #mapCrew{padding-inline:.6em;font-size:11px}#mapCrew svg{display:none}
+}
+@media(orientation:landscape) and (max-aspect-ratio:13/10){
+ #chipNet{display:none}
+ #crewDock button{padding:0 7px}
+}
