@@ -7355,8 +7355,10 @@ function input(){
  }
  return v
 }
+let lobbyOpen=false;
 window.addEventListener('keydown',e=>{
  const k=e.code;
+ if(lobbyOpen)return;
  if(radio.offline){
   if(!['Tab','Space','Enter'].includes(k)||e.repeat)e.preventDefault();
   return
@@ -8305,9 +8307,532 @@ sfx.init();
  if(b)b.onclick=()=>{const m=!sfx.muted;sfx.setMuted(m);b.classList.toggle('on',!m);b.setAttribute('aria-checked',String(!m))};
 }
 applyFlyZoneText(DEFAULT_ZONE_TXT,true);
+/* ===================== 联机大厅 · 房间列表 · 房间同步 ===================== */
+const HUB_SERVER=(()=>{
+ const q=new URLSearchParams(location.search).get('server');
+ if(q)return q;
+ if(location.protocol==='file:')return 'ws://127.0.0.1:3000';
+ if(location.hostname==='localhost'||location.hostname==='127.0.0.1'||location.hostname==='[::1]')return (location.protocol==='https:'?'wss://':'ws://')+location.hostname+':3000';
+ return 'wss://wuyu-game-server-production.up.railway.app';
+})();
+// 握手密钥与服务器 APP_KEY 一致（仅用于区分官方客户端，配合 Origin 白名单使用）
+const HUB_KEY=(()=>{const c=[100,111,83,77,65,92,84,41,36,60,48,90,9,11,26,78,57,124,32,34,38,64,30,85,12,33,120,53,98,60,93,8,65,27,55,110,59,117,45,65,18,86,14,34,116,47,100,58,85,9,73,29];let s='';for(let i=0;i<c.length;i++)s+=String.fromCharCode(c[i]^((i*7+19)&127));return s})();
+async function hubProof(nonce){
+ if(!globalThis.crypto||!crypto.subtle)throw new Error('subtle unavailable');
+ const enc=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',enc.encode(HUB_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const sig=new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(nonce+'|'+location.origin)));
+ let hex='';for(const b of sig)hex+=b.toString(16).padStart(2,'0');
+ return hex;
+}
+const HUB_COLORS=['#2de790','#63b3ff','#ffb454','#ff7d92','#b58cff','#5ee6d0','#f2d15c','#ff9b5e'];
+const HUB_ROOM_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function hubRandomCode(){
+ const a=new Uint8Array(6);
+ if(globalThis.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(let i=0;i<6;i++)a[i]=Math.floor(Math.random()*256);
+ let s='';for(const b of a)s+=HUB_ROOM_ALPHABET[b%HUB_ROOM_ALPHABET.length];
+ return s;
+}
+
+const hub={
+ st:{status:'idle',rtt:null,players:0,rooms:[],room:null,info:null,members:[],memberList:[],myId:null,myName:'',legacy:false,error:'',chat:[]},
+ socket:null,authed:false,closedByUs:false,retries:0,reconnectTimer:0,pingTimer:0,listTimer:0,challengeSeen:false,pending:false,desired:null,offlineNotified:false,
+ remotes:new Map(),listeners:new Set(),
+ on(fn){this.listeners.add(fn)},
+ emit(type,data){for(const fn of this.listeners){try{fn(type,data)}catch(e){console.error('[hub]',e)}}},
+ send(obj){const ws=this.socket;if(!ws||ws.readyState!==1)return false;try{ws.send(JSON.stringify(obj));return true}catch{return false}},
+ requestList(){if(this.authed&&!this.st.room)return this.send({type:'list'});return false},
+ open(){
+  if(this.socket&&(this.socket.readyState===0||this.socket.readyState===1))return;
+  clearTimeout(this.reconnectTimer);this.reconnectTimer=0;this.closedByUs=false;
+  this.st.status='connecting';this.st.error='';this.emit('status');
+  let ws;try{ws=new WebSocket(HUB_SERVER)}catch{this.st.status='offline';this.emit('status');this.scheduleReconnect();return}
+  this.socket=ws;this.authed=false;this.challengeSeen=false;
+  ws.onmessage=ev=>{this.handle(ev.data)};
+  ws.onclose=ev=>{
+   if(ws!==this.socket)return;
+   this.socket=null;this.authed=false;this.stopTimers();
+   if(ev.code===4003){
+    this.st.status='authfail';this.st.error='服务器拒绝接入：请使用官方页面 https://wuyu2006.github.io/wurenjimoni/ 打开';this.emit('status');return;
+   }
+   if(this.closedByUs){this.closedByUs=false;this.emit('status');return}
+   this.st.status='offline';this.emit('status');
+   if(lobbyOpen||this.desired)this.scheduleReconnect();
+  };
+  ws.onerror=()=>{};
+ },
+ handle(raw){
+  let m;try{m=JSON.parse(raw)}catch{return}
+  if(!m||typeof m!=='object')return;
+  switch(m.type){
+   case 'challenge':
+    this.challengeSeen=true;
+    hubProof(m.nonce).then(proof=>{if(this.socket)this.send({type:'auth',proof})}).catch(()=>this.failAuth('无法完成安全握手：请通过 https 页面打开'));
+    break;
+   case 'welcome':
+    this.authed=true;this.retries=0;this.st.status='online';this.st.legacy=!this.challengeSeen;
+    this.st.myId=m.id;if(!this.st.myName)this.st.myName=m.name;
+    this.startTimers();this.emit('status');this.emit('rooms');
+    if(this.desired)this.sendJoin(this.desired);else this.requestList();
+    break;
+   case 'pong':
+    this.st.rtt=Math.max(0,Math.round(Date.now()-(Number(m.t)||0)));this.emit('rtt');break;
+   case 'rooms':
+    this.st.rooms=Array.isArray(m.rooms)?m.rooms:[];this.st.players=Number(m.players)||0;this.emit('rooms');break;
+   case 'room':{
+    const prev=this.st.room;
+    this.st.room=m.room;
+    this.st.info={room:m.room,title:m.title||m.room,desc:m.desc||'',max:Number(m.max)||8,owner:m.owner||'',createdAt:Number(m.createdAt)||0};
+    this.st.members=Array.isArray(m.members)?m.members:[];
+    this.st.memberList=Array.isArray(m.memberList)?m.memberList:this.st.members.map(n=>({id:n,name:n}));
+    if(m.you){this.st.myId=m.you.id;this.st.myName=m.you.name||this.st.myName}
+    if(this.desired)this.desired={...this.desired,room:m.room,name:this.st.myName||this.desired.name};
+    if(prev!==m.room){this.clearRemotes();this.st.chat.length=0}
+    this.pending=false;
+    this.emit('room',{reentered:prev===m.room&&!lobbyOpen});
+    break}
+   case 'join':
+    if(Array.isArray(m.members))this.st.members=m.members;
+    if(Array.isArray(m.memberList))this.st.memberList=m.memberList;
+    this.emit('members');
+    this.pushChat({sys:`${m.name||'队友'} 加入了房间`});
+    break;
+   case 'leave':
+    if(Array.isArray(m.members)){
+     this.st.members=m.members;
+     if(Array.isArray(m.memberList))this.st.memberList=m.memberList;
+     this.emit('members');
+    }
+    if(m.id!=null||m.name)this.removeRemote(String(m.id??m.name));
+    if(Array.isArray(m.members))this.pushChat({sys:`${m.name||'队友'} 离开了房间`});
+    break;
+   case 'chat':
+    if(typeof m.text==='string')this.pushChat({id:m.id,name:m.name||'队友',text:m.text,t:Number(m.t)||Date.now(),mine:!!(this.st.myId===m.id||(m.id==null&&m.name===this.st.myName))});
+    break;
+   case 'state':{
+    if(!m.data||typeof m.data!=='object')break;
+    const key=String(m.id??m.name??'');
+    if(!key)break;
+    if(m.name===this.st.myName&&m.id==null)break;
+    this.remoteState(key,m.name||'队友',m.data);
+    break}
+   case 'error':
+    this.pending=false;this.st.error=m.message||'操作失败';
+    if(m.code==='room_full'&&this.desired)this.desired=null;
+    this.emit('error',m);this.emit('status');
+    break;
+   case 'left':
+    this.st.room=null;this.st.info=null;this.st.members=[];this.st.memberList=[];
+    this.clearRemotes();
+    this.emit('room',{left:true});
+    break;
+  }
+ },
+ pushChat(entry){this.st.chat.push(entry);if(this.st.chat.length>120)this.st.chat.shift();this.emit('chat')},
+ sendJoin(d){return this.send({type:'join',room:d.room,name:d.name,info:{title:d.title||d.room,desc:d.desc||'',max:d.max||8}})},
+ join(opts){
+  this.pending=true;this.st.error='';this.desired={...opts};
+  if(this.st.status==='online'&&this.authed){this.sendJoin(this.desired)}
+  else{clearTimeout(this.reconnectTimer);this.reconnectTimer=0;this.retries=0;this.open()}
+ },
+ leave(){
+  this.desired=null;this.pending=false;
+  const legacy=this.st.legacy,wasRoom=!!this.st.room;
+  this.st.room=null;this.st.info=null;this.st.members=[];this.st.memberList=[];
+  this.clearRemotes();this.emit('room',{left:true});
+  if(this.socket&&this.authed&&!legacy){this.send({type:'leave'})}
+  else if(wasRoom&&this.socket){
+   this.closeSocket();
+   if(lobbyOpen){this.retries=0;this.open()}
+  }
+ },
+ closeSocket(){
+  this.closedByUs=true;const ws=this.socket;this.socket=null;this.authed=false;this.stopTimers();
+  try{ws&&ws.close()}catch{}
+ },
+ failAuth(msg){
+  this.st.status='authfail';this.st.error=msg;this.closedByUs=true;
+  const ws=this.socket;this.socket=null;this.authed=false;this.stopTimers();
+  try{ws&&ws.close()}catch{}
+  this.emit('status');
+ },
+ scheduleReconnect(){
+  if(this.reconnectTimer||this.st.status==='authfail')return;
+  const delay=Math.min(8000,1000*Math.pow(2,Math.min(this.retries,3)));
+  this.st.status='offline';this.emit('status');
+  this.reconnectTimer=setTimeout(()=>{this.reconnectTimer=0;this.retries++;this.open()},delay);
+ },
+ startTimers(){
+  this.stopTimers();
+  this.pingTimer=setInterval(()=>{if(this.authed)this.send({type:'ping',t:Date.now()})},3000);
+  this.listTimer=setInterval(()=>{if(lobbyOpen&&this.authed&&!this.st.room)this.requestList()},4000);
+ },
+ stopTimers(){clearInterval(this.pingTimer);clearInterval(this.listTimer);this.pingTimer=this.listTimer=0},
+ remoteState(key,name,data){
+  const now=performance.now();
+  let r=this.remotes.get(key);
+  if(!r){if(this.remotes.size>=24)return;r=makeRemote(key,name);this.remotes.set(key,r)}
+  r.lastSeen=now;
+  if(name&&r.name!==name){r.name=name;const b=r.label.querySelector('b');if(b)b.textContent=name}
+  const x=Number(data.x),y=Number(data.y),z=Number(data.z);
+  if(!Number.isFinite(x)||!Number.isFinite(z))return;
+  const yaw=Number(data.yaw),p=Number(data.p),roll=Number(data.r);
+  if(!r.spawned){
+   r.tgt={x,y:Number.isFinite(y)?y:0,z,yaw:Number.isFinite(yaw)?yaw:0,p:Number.isFinite(p)?p:0,r:Number.isFinite(roll)?roll:0};
+   r.cur={...r.tgt};r.spawned=true;return;
+  }
+  r.tgt.x=x;r.tgt.z=z;
+  if(Number.isFinite(y))r.tgt.y=y;
+  if(Number.isFinite(yaw))r.tgt.yaw=yaw;
+  if(Number.isFinite(p))r.tgt.p=p;
+  if(Number.isFinite(roll))r.tgt.r=roll;
+ },
+ removeRemote(key){
+  const r=this.remotes.get(key);if(!r)return;
+  try{scene.remove(r.root);r.label.remove()}catch{}
+  this.remotes.delete(key);
+ },
+ clearRemotes(){for(const k of [...this.remotes.keys()])this.removeRemote(k)},
+};
+
+/* --- 队友无人机标记 --- */
+const remoteBodyMat=new T.MeshStandardMaterial({color:0x313b48,roughness:.6,metalness:.2});
+const remoteRotorMat=new T.MeshBasicMaterial({color:0xbfe8dc,transparent:true,opacity:.32,depthWrite:false});
+const remoteBeamMat=new T.MeshBasicMaterial({color:0x2de790,transparent:true,opacity:.28,depthWrite:false});
+const remoteRingMat=new T.MeshBasicMaterial({color:0x2de790,transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false});
+const remoteAccentMats=new Map();
+const rgBody=new T.BoxGeometry(.13,.042,.19),rgArm=new T.BoxGeometry(.30,.014,.022),rgRotor=new T.CylinderGeometry(.075,.075,.005,18),rgLed=new T.SphereGeometry(.016,8,8),rgBeam=new T.CylinderGeometry(.009,.009,1,6),rgRing=new T.RingGeometry(.27,.35,26);
+function remoteAccent(color){let m=remoteAccentMats.get(color);if(!m){m=new T.MeshBasicMaterial({color,toneMapped:false});remoteAccentMats.set(color,m)}return m}
+function makeRemote(key,name){
+ let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
+ const color=HUB_COLORS[h%HUB_COLORS.length],accent=remoteAccent(color);
+ const root=new T.Group();root.name='teammate';
+ const body=new T.Mesh(rgBody,remoteBodyMat);root.add(body);
+ for(const a of [Math.PI/4,-Math.PI/4]){const arm=new T.Mesh(rgArm,accent);arm.rotation.y=a;arm.position.y=.004;root.add(arm)}
+ for(const [x,z] of [[.105,.105],[.105,-.105],[-.105,.105],[-.105,-.105]]){const rotor=new T.Mesh(rgRotor,remoteRotorMat);rotor.position.set(x,.028,z);root.add(rotor)}
+ const led=new T.Mesh(rgLed,accent);led.position.set(0,.012,-.105);root.add(led);
+ const beam=new T.Mesh(rgBeam,remoteBeamMat);beam.frustumCulled=false;root.add(beam);
+ const ring=new T.Mesh(rgRing,remoteRingMat);ring.rotation.x=-Math.PI/2;root.add(ring);
+ root.visible=false;scene.add(root);
+ const label=document.createElement('div');label.className='remoteTag';label.style.setProperty('--c',color);
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('aria-hidden','true');
+ const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#i-drone');svg.append(use);
+ const b=document.createElement('b');b.textContent=name||'队友';const i=document.createElement('i');i.textContent='';
+ label.append(svg,b,i);label.style.display='none';($('hud')||document.body).append(label);
+ return {key,name,color,root,label,beam,ring,cur:null,tgt:null,spawned:false,lastSeen:performance.now(),lastText:0};
+}
+const hubTmpVec=new T.Vector3();
+let hubFrameLast=performance.now();
+function hubFrame(now){
+ const dt=Math.min(.1,Math.max(0,(now-hubFrameLast)/1000));hubFrameLast=now;
+ const list=[...hub.remotes.values()];
+ const hidden=!!(lobbyOpen||panel||mapActive||inspect||document.hidden);
+ for(const r of list){
+  if(now-r.lastSeen>6000){hub.removeRemote(String(r.key));continue}
+  if(!r.spawned)continue;
+  const k=1-Math.exp(-dt*9);
+  r.cur.x+=(r.tgt.x-r.cur.x)*k;r.cur.y+=(r.tgt.y-r.cur.y)*k;r.cur.z+=(r.tgt.z-r.cur.z)*k;
+  let dy=r.tgt.yaw-r.cur.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));r.cur.yaw+=dy*k;
+  r.cur.p+=(r.tgt.p-r.cur.p)*k;r.cur.r+=(r.tgt.r-r.cur.r)*k;
+  r.root.visible=true;
+  r.root.position.set(r.cur.x,r.cur.y+.0254,r.cur.z);
+  r.root.rotation.set(r.cur.p,-r.cur.yaw,r.cur.r,'YXZ');
+  let gy=spawn.y;try{gy=city.groundAt(r.cur.x,r.cur.z);if(!Number.isFinite(gy))gy=0}catch{}
+  const h=Math.max(.06,(r.cur.y+.0254)-gy);
+  r.beam.position.set(0,-h/2-.02,0);r.beam.scale.set(1,h,1);
+  r.ring.position.set(0,gy-(r.cur.y+.0254)+.02,0);
+  if(hidden){r.label.style.display='none';continue}
+  camera.updateMatrixWorld();
+  hubTmpVec.set(r.cur.x,r.cur.y+.2,r.cur.z).project(camera);
+  const dist=Math.hypot(r.cur.x-f.x,r.cur.y-f.y,r.cur.z-f.z);
+  const vis=hubTmpVec.z<1&&hubTmpVec.z>-1&&Math.abs(hubTmpVec.x)<1.12&&Math.abs(hubTmpVec.y)<1.12&&dist<520;
+  if(!vis){r.label.style.display='none';continue}
+  r.label.style.display='flex';
+  r.label.style.left=((hubTmpVec.x*.5+.5)*innerWidth).toFixed(1)+'px';
+  r.label.style.top=((-hubTmpVec.y*.5+.5)*innerHeight).toFixed(1)+'px';
+  if(now-r.lastText>220){r.lastText=now;const el=r.label.querySelector('i');if(el)el.textContent=Math.round(dist)+' m'}
+ }
+ requestAnimationFrame(hubFrame);
+}
+
+/* --- 联机大厅界面 --- */
+function hubSetTip(msg,kind){
+ const el=$('homeTip');if(!el)return;
+ if(!msg){el.hidden=true;el.textContent='';el.dataset.kind='';return}
+ el.hidden=false;el.dataset.kind=kind||'';el.textContent=msg;
+}
+function hubNameInput(){return ($('playerName')?.value||'').trim().slice(0,24)}
+function hubEnsureName(){
+ const n=hubNameInput();
+ if(!n){hubSetTip('请先填写昵称','err');$('playerName').focus();return''}
+ prefs.write('name',n);hub.st.myName=n;return n;
+}
+function hubSrvRender(){
+ const pill=$('srvPill');if(!pill)return;
+ const s=hub.st.status,txt=$('srvText'),rtt=$('srvRtt');
+ pill.dataset.state=s;
+ if(s==='online'){txt.textContent=hub.st.legacy?'已连接（旧版服务器）':'已连接服务器';rtt.textContent=hub.st.rtt!=null?hub.st.rtt+' ms':''}
+ else if(s==='connecting'){txt.textContent='正在连接服务器…';rtt.textContent=''}
+ else if(s==='authfail'){txt.textContent='服务器拒绝接入';rtt.textContent=''}
+ else if(s==='offline'){txt.textContent='未连接 · 点击重试';rtt.textContent=''}
+ else {txt.textContent='未连接';rtt.textContent=''}
+}
+function hubRoomsRender(){
+ const box=$('roomList'),meta=$('roomsMeta');if(!box)return;
+ const s=hub.st.status;
+ const sig=JSON.stringify([s,hub.st.legacy,hub.st.players,hub.st.rooms.map(r=>[r.room,r.title,r.desc,r.max,r.count,r.owner])]);
+ if(box.dataset.sig===sig)return;
+ box.dataset.sig=sig;box.textContent='';meta.textContent='';
+ const empty=(title,note)=>{
+  const d=document.createElement('div');d.className='roomEmpty';
+  const b=document.createElement('b');b.textContent=title;
+  d.append(b,document.createTextNode(note||''));box.append(d);
+ };
+ if(s==='connecting'||s==='idle'){empty('正在连接服务器…','首次访问可能需要等待几秒唤醒服务器');return}
+ if(s==='offline'){empty('连接不上服务器','请检查网络后点击右上角「未连接 · 点击重试」');return}
+ if(s==='authfail'){empty('服务器拒绝接入','请使用官方页面 https://wuyu2006.github.io/wurenjimoni/ 打开');return}
+ if(hub.st.legacy){empty('服务器版本较旧','暂时无法显示房间列表，可直接输入房间号加入；服务器升级后自动恢复');return}
+ const rooms=hub.st.rooms||[];
+ meta.textContent=`${rooms.length} 个房间 · 在线 ${hub.st.players||0} 人`;
+ if(!rooms.length){empty('还没有房间','点击「创建房间」，把房间号告诉队友就能一起飞');return}
+ for(const r of rooms){
+  const count=Number(r.count)||0,max=Number(r.max)||8,full=count>=max;
+  const btn=document.createElement('button');btn.type='button';btn.className='roomItem';btn.disabled=full;
+  btn.dataset.room=String(r.room||'');btn.dataset.title=String(r.title||r.room||'');btn.dataset.desc=String(r.desc||'');btn.dataset.max=String(max);
+  const top=document.createElement('div');top.className='riTop';
+  const title=document.createElement('span');title.className='riTitle';title.textContent=r.title||r.room;
+  const code=document.createElement('span');code.className='riCode';code.textContent='#'+(r.room||'');
+  top.append(title,code);btn.append(top);
+  if(r.desc){const d=document.createElement('p');d.className='riDesc';d.textContent=r.desc;btn.append(d)}
+  const metaEl=document.createElement('div');metaEl.className='riMeta';
+  const owner=document.createElement('span');owner.textContent='房主 '+(r.owner||'—');
+  const cnt=document.createElement('span');cnt.textContent=`${count} / ${max} 人`;
+  const join=document.createElement('span');join.className='riJoin';join.textContent=full?'已满':'加入 →';
+  metaEl.append(owner,cnt,join);btn.append(metaEl);box.append(btn);
+ }
+}
+function hubChipRender(){
+ const chip=$('roomChip');if(!chip)return;
+ const on=!!hub.st.room&&!lobbyOpen;chip.hidden=!on;
+ if(on){
+  const info=hub.st.info||{};
+  const n=(hub.st.memberList&&hub.st.memberList.length)||(hub.st.members&&hub.st.members.length)||1;
+  const state=hub.st.status==='online'?`${n}人${hub.st.rtt!=null?' · '+hub.st.rtt+'ms':''}`:`重连中 · ${n}人`;
+  $('roomChipText').textContent=`联机 · ${info.title||hub.st.room} · ${state}`;
+ }
+ const dr=$('drawerRoomText');if(dr)dr.textContent=hub.st.room?'联机房间':'联机大厅';
+}
+function hubRoomPanelRender(){
+ if(!hub.st.room)return;
+ const info=hub.st.info||{};
+ $('roomPanelTitle').textContent=info.title||'联机房间';
+ $('roomName').textContent=info.title||hub.st.room;
+ $('roomDesc').textContent=info.desc||'这个房间还没有填写简介。';
+ $('roomCode').textContent=hub.st.room;
+ const list=(hub.st.memberList&&hub.st.memberList.length)?hub.st.memberList:(hub.st.members||[]).map(n=>({id:null,name:n}));
+ $('roomCount').textContent=`${list.length} / ${info.max||8} 人`;
+ const ul=$('roomMembers');ul.textContent='';
+ for(const p of list){
+  const li=document.createElement('li');
+  const isMe=p.id!=null&&p.id===hub.st.myId;if(isMe)li.className='me';
+  const sp=document.createElement('span');sp.textContent=p.name||'队友';
+  const sm=document.createElement('small');
+  const tags=[];if(isMe)tags.push('我');if(p.name&&info.owner&&p.name===info.owner)tags.push('房主');
+  sm.textContent=tags.join(' · ');li.append(sp,sm);ul.append(li);
+ }
+}
+function hubChatRender(){
+ const log=$('chatLog');if(!log)return;log.textContent='';
+ for(const c of hub.st.chat){
+  const d=document.createElement('div');
+  if(c.sys){d.className='cs';d.textContent=c.sys}
+  else{
+   d.className='cm';
+   const b=document.createElement('b');b.textContent=(c.name||'队友')+'：';
+   d.append(b,document.createTextNode(c.text||''));
+  }
+  log.append(d);
+ }
+ log.scrollTop=log.scrollHeight;
+}
+function hubBusyRender(){
+ const dis=!!hub.pending;
+ if($('joinBtn'))$('joinBtn').disabled=dis;
+ if($('createBtn'))$('createBtn').disabled=dis;
+ if($('crSubmit'))$('crSubmit').disabled=dis;
+}
+function hubJoin(room,info){
+ if(hub.pending)return;
+ const name=hubEnsureName();if(!name)return;
+ room=String(room||'').trim().slice(0,24);
+ if(!room){hubSetTip('请填写房间号','err');return}
+ hub.pending=true;hub.st.myName=name;hub.st.error='';
+ hubSetTip(hub.st.status==='online'?'正在进入房间…':'正在连接服务器，连接成功后自动进入房间…');
+ hubBusyRender();
+ hub.join({room,name,title:(info&&info.title)||room,desc:(info&&info.desc)||'',max:Number(info&&info.max)||8});
+}
+function hubToggleCreate(open){
+ $('createForm').hidden=!open;
+ $('createBtn').setAttribute('aria-expanded',String(open));
+ if(open){
+  if(!$('crRoom').value.trim())$('crRoom').value=hubRandomCode();
+  hubSetTip('');
+  $('crTitle').focus();
+ }
+}
+function hubCreateSubmit(){
+ if(hub.pending)return;
+ const name=hubEnsureName();if(!name)return;
+ const room=$('crRoom').value.trim().slice(0,24);
+ if(!room){hubSetTip('请填写房间号','err');$('crRoom').focus();return}
+ const title=$('crTitle').value.trim().slice(0,24)||room;
+ const desc=$('crDesc').value.trim().slice(0,80);
+ const max=Number($('crMax').value)||8;
+ hubJoin(room,{title,desc,max});
+}
+function hubOpen(){
+ lobbyOpen=true;document.body.classList.add('in-lobby');
+ $('home').hidden=false;
+ hubSrvRender();hubRoomsRender();hubChatRender();hubRoomPanelRender();hubChipRender();hubBusyRender();
+ if(hub.st.status==='idle'||hub.st.status==='offline'){
+  clearTimeout(hub.reconnectTimer);hub.reconnectTimer=0;hub.retries=0;hub.open();
+ }else if(hub.authed)hub.requestList();
+}
+function hubEnterSingle(){
+ const name=hubEnsureName();if(!name)return;
+ hub.pending=false;hub.desired=null;
+ lobbyOpen=false;document.body.classList.remove('in-lobby');
+ $('home').hidden=true;hubSetTip('');
+ hubToggleCreate(false);hubChipRender();
+ openMap();
+ toast('单机模式 · 已进入飞行地图');
+}
+function hubEnterRoomFromLobby(){
+ lobbyOpen=false;document.body.classList.remove('in-lobby');
+ $('home').hidden=true;hubSetTip('');
+ hubToggleCreate(false);
+ hubChipRender();hubRoomPanelRender();hubChatRender();hubBusyRender();
+ openMap();
+ toast('已进入房间：'+((hub.st.info&&hub.st.info.title)||hub.st.room));
+}
+function hubLeaveToHub(){
+ const wasFlying=!onGround();
+ hub.leave();
+ try{closePanel()}catch{}
+ if(wasFlying)resetWorld();
+ hubOpen();
+ hubSetTip('已退出房间','ok');
+}
+function hubLobbyFromGame(){
+ try{closePanel()}catch{}
+ if(!onGround())resetWorld();
+ hubOpen();
+}
+function hubBindUI(){
+ $('srvPill').onclick=()=>{
+  if(hub.st.status==='online'){hub.requestList();hubSetTip('已刷新房间列表','ok')}
+  else if(hub.st.status!=='authfail'){clearTimeout(hub.reconnectTimer);hub.reconnectTimer=0;hub.retries=0;hub.open()}
+ };
+ $('roomRefresh').onclick=()=>{
+  if(hub.authed&&hub.st.status==='online'){hub.requestList();hubSetTip('已刷新房间列表','ok')}
+  else if(hub.st.status!=='authfail'){clearTimeout(hub.reconnectTimer);hub.reconnectTimer=0;hub.retries=0;hub.open()}
+ };
+ $('joinBtn').onclick=()=>hubJoin($('joinCode').value,'');
+ $('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hubJoin($('joinCode').value,'')}});
+ $('createBtn').onclick=()=>hubToggleCreate($('createForm').hidden);
+ $('crCancel').onclick=()=>hubToggleCreate(false);
+ $('newCode').onclick=()=>{$('crRoom').value=hubRandomCode()};
+ $('crSubmit').onclick=hubCreateSubmit;
+ $('crRoom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();hubCreateSubmit()}});
+ $('singleBtn').onclick=hubEnterSingle;
+ $('roomList').addEventListener('click',e=>{
+  const btn=e.target&&e.target.closest?e.target.closest('.roomItem'):null;
+  if(!btn||btn.disabled)return;
+  hubJoin(btn.dataset.room,{title:btn.dataset.title,desc:btn.dataset.desc,max:Number(btn.dataset.max)||8});
+ });
+ $('copyRoom').onclick=async()=>{
+  const code=hub.st.room||'';if(!code)return;
+  try{await navigator.clipboard.writeText(code);toast('已复制房间号：'+code)}catch{
+   try{const t=document.createElement('textarea');t.value=code;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();document.execCommand('copy');t.remove();toast('已复制房间号：'+code)}catch{toast('复制失败，请手动记录房间号')}
+  }
+ };
+ $('chatForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const inp=$('chatInput');const t=(inp.value||'').trim();
+  if(!t||!hub.st.room)return;
+  if(hub.send({type:'chat',text:t.slice(0,500)}))inp.value='';
+  else toast('消息发送失败，正在重连…');
+ });
+ $('leaveRoom').onclick=hubLeaveToHub;
+ $('roomChip').onclick=()=>showPanel('room');
+ $('drawerRoom').onclick=()=>{if(hub.st.room)showPanel('room');else hubLobbyFromGame()};
+ $('playerName').addEventListener('change',()=>{const n=hubNameInput();if(n)prefs.write('name',n)});
+ window.addEventListener('keydown',e=>{
+  if(!lobbyOpen)return;
+  if(e.key==='Escape'&&!$('createForm').hidden){e.preventDefault();hubToggleCreate(false)}
+ });
+ window.addEventListener('online',()=>{
+  if(lobbyOpen||hub.desired){clearTimeout(hub.reconnectTimer);hub.reconnectTimer=0;hub.retries=0;hub.open()}
+ });
+}
+hub.on((type,data)=>{
+ if(type==='status'){
+  hubSrvRender();hubRoomsRender();hubChipRender();hubRoomPanelRender();
+  if(data&&data.left)return;
+  if(hub.st.room&&hub.st.status==='offline'){
+   if(!hub.offlineNotified){hub.offlineNotified=true;toast('联机连接断开，正在自动重连…',2600)}
+  }else if(hub.st.status==='online'){hub.offlineNotified=false}
+  if(hub.st.status==='authfail'&&lobbyOpen)hubSetTip(hub.st.error||'服务器拒绝接入','err');
+ }else if(type==='rtt'){
+  const rtt=$('srvRtt');if(rtt)rtt.textContent=(hub.st.status==='online'&&hub.st.rtt!=null)?hub.st.rtt+' ms':'';
+  hubChipRender();
+ }else if(type==='rooms'){
+  hubRoomsRender();
+ }else if(type==='members'){
+  hubRoomPanelRender();hubChipRender();
+ }else if(type==='chat'){
+  hubChatRender();
+ }else if(type==='room'){
+  if(data&&data.left){hubBusyRender();hubChipRender();return}
+  hub.pending=false;hubBusyRender();hubSetTip('');
+  hubChipRender();hubRoomPanelRender();hubChatRender();
+  if(lobbyOpen&&hub.st.room)hubEnterRoomFromLobby();
+  else if(hub.st.room&&data&&data.reentered)toast('联机已重新连接');
+  else if(hub.st.room)toast('已进入房间：'+((hub.st.info&&hub.st.info.title)||hub.st.room));
+ }else if(type==='error'){
+  hub.pending=false;hubBusyRender();hubSetTip(hub.st.error||'操作失败','err');
+  if(!lobbyOpen)toast(hub.st.error||'操作失败');
+ }
+});
+function initHub(){
+ const saved=(prefs.read('name','')||'').trim().slice(0,24);
+ $('playerName').value=saved||('飞友'+Math.floor(100+Math.random()*900));
+ if(!saved)prefs.write('name',$('playerName').value);
+ hub.st.myName=$('playerName').value;
+ hubBindUI();
+ lobbyOpen=true;document.body.classList.add('in-lobby');
+ $('home').hidden=true;
+ hubSrvRender();hubBusyRender();
+ hub.open();
+ requestAnimationFrame(hubFrame);
+ setInterval(()=>{
+  if(!hub.authed||!hub.st.room||lobbyOpen)return;
+  hub.send({type:'state',data:{x:+f.x.toFixed(2),y:+f.y.toFixed(2),z:+f.z.toFixed(2),yaw:+f.yaw.toFixed(3),p:+f.pitch.toFixed(3),r:+f.roll.toFixed(3),s:f.state}});
+ },100);
+ const reveal=()=>{
+  if($('load')&&$('load').hidden){
+   $('home').hidden=false;
+   hubSrvRender();hubRoomsRender();hubChatRender();hubRoomPanelRender();hubChipRender();hubBusyRender();
+   if(hub.authed)hub.requestList();
+  }else setTimeout(reveal,100);
+ };
+ reveal();
+}
 await window.gxBoot?.paint(98,'正在绘制飞行地图');
-setupSticks();sync();openMap();
+setupSticks();sync();initHub();
 oldFrame=performance.now();requestAnimationFrame(loop);
 
 
 window.Q={link:radio.state,ar:returnAR,camera,controls:()=>({hand,realism,latency:latency(),tiltLever,buffet:{...buffet}}),f,city,village:city,T,spawn,presetSpots,selectSpot,resetWorld,change,stepWorld,Flight,landingSurface,renderView,sync,telemetry,input,frameRatio,batteryLights,batteryPercent,getCamera:()=>({tilt,gimbal,centering:!!autoCenter,view,crop:{...camera.view}}),drone,setView,st:()=>[f.state,f.y,f.motorTime,rotors,remaining,view,vertical,photo,recording,panel,f.warning],getZone:()=>flyZone,zoneDist:(x,z)=>flyZone?flyZone.dist(x,z):Infinity,applyFlyZoneText,parseFlyZoneTxt,DEFAULT_ZONE_TXT,setCharge:(v)=>{remaining=v;telemetry()},sfx,advance:(n)=>{for(let i=0;i<n;i++)stepWorld(1/60);telemetry()}};
+window.Q.net=hub;
+window.Q.hub=hub;

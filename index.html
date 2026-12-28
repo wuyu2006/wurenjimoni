@@ -543,6 +543,91 @@ body:has(#overlay.inspect) #lostView{display:none}
 @media(max-height:400px){#load .gx-air{width:21vh;margin-bottom:1vh}#load .gx-trough{margin:4vh 0 2vh}}
 @media(prefers-reduced-motion:reduce){#load,#load .gx-progress{transition:none}#load .gx-rotor,#load .gx-air,#load .gx-progress:before{animation:none}}
 
+
+/* ===== 联机大厅首页 ===== */
+#home{position:absolute;inset:0;z-index:6;display:flex;overflow:auto;padding:clamp(14px,3vh,30px) var(--margin);background:radial-gradient(900px 480px at 82% -8%,#1c5a4f66,transparent 62%),linear-gradient(165deg,#0b1621f2,#0f2230f2 55%,#0b1824f5);backdrop-filter:blur(14px);touch-action:pan-y}
+#home *{touch-action:pan-y}
+#home .hub{width:min(1000px,100%);margin:auto;display:flex;flex-direction:column;gap:clamp(12px,2vh,18px)}
+.hubHead{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hubBrand{display:flex;align-items:center;gap:12px}
+.hubLogo{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#1d5b4f,#123a52);border:1px solid #2de79055;color:#7dffcf}
+.hubLogo svg{width:28px;height:28px}
+.hubBrand h1{font-size:clamp(1.1em,2.1vmin,1.45em);margin:0;font-weight:700;letter-spacing:.02em}
+.hubBrand p{margin:2px 0 0;color:#8fa8bb;font-size:.82em}
+.srvPill{display:inline-flex;align-items:center;gap:.55em;padding:.55em 1em;border-radius:2em;background:#0e1d29cc;border:1px solid #ffffff22;color:#cfe3f2;font-size:.86em;touch-action:manipulation}
+.srvPill i{width:.62em;height:.62em;border-radius:50%;background:#f0b95a;box-shadow:0 0 8px currentColor}
+.srvPill[data-state="online"] i{background:#2de790}
+.srvPill[data-state="offline"] i,.srvPill[data-state="authfail"] i{background:#ff7165}
+.srvPill small{color:#9db4c6}
+.srvPill[data-state="connecting"] i{animation:hubPulse 1.1s ease-in-out infinite}
+@keyframes hubPulse{50%{opacity:.25}}
+.hubUser{display:flex;align-items:center;gap:12px;background:#ffffff0d;border:1px solid #ffffff17;border-radius:15px;padding:10px 14px}
+.hubUser label{font-size:.88em;color:#a9bdcd;white-space:nowrap}
+.hubUser input{flex:1}
+#home input,#room input,#room select{width:100%;min-width:0;background:#ffffff12;border:1px solid #ffffff26;border-radius:.62em;padding:.62em .82em;color:#fff;font:inherit;font-size:.95em;outline:none;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#home input:focus,#room input:focus{border-color:#2de79099;background:#ffffff1c}
+#home input::placeholder,#room input::placeholder{color:#7f95a8}
+.hubGrid{display:grid;grid-template-columns:1.32fr .95fr;gap:14px;align-items:start}
+.hubCard{background:#ffffff0d;border:1px solid #ffffff17;border-radius:18px;padding:16px 16px 15px;backdrop-filter:blur(6px)}
+.hubCard h2{margin:0;font-size:1.02em;font-weight:650}
+.hubCardHead{display:flex;align-items:center;gap:.6em;margin-bottom:.75em}
+.hubCardHead h2{margin-right:auto}
+.hubCardHead span{color:#8ea4b6;font-size:.8em}
+.roomList{display:grid;gap:.55em;max-height:46vh;overflow:auto;padding-right:2px;touch-action:pan-y}
+.roomItem{display:block;width:100%;text-align:left;white-space:normal;background:#ffffff0f;border:1px solid #ffffff17;border-radius:.8em;padding:.72em .85em;transition:background .14s,transform .16s,border-color .14s;touch-action:manipulation}
+.roomItem:hover{background:#ffffff1c;border-color:#2de79055}
+.roomItem:active{transform:scale(.985)}
+.roomItem:disabled{opacity:.55}
+.riTop{display:flex;align-items:center;gap:.55em}
+.riTitle{font-weight:650;font-size:.98em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.riCode{margin-left:auto;flex-shrink:0;font-size:.76em;color:#8ff5cb;background:#2de7901c;border:1px solid #2de79045;padding:.12em .55em;border-radius:2em}
+.riDesc{margin:.28em 0 0;color:#a9bdcd;font-size:.84em;line-height:1.5;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.riMeta{display:flex;gap:.85em;margin-top:.4em;color:#8ea4b6;font-size:.8em}
+.riMeta .riJoin{margin-left:auto;color:#7dffcf;font-weight:600}
+.roomEmpty{border:1px dashed #ffffff2b;border-radius:.8em;padding:1.6em 1em;text-align:center;color:#94a9ba;font-size:.9em;line-height:1.7}
+.roomEmpty b{display:block;color:#c7d8e6;font-size:1.05em;margin-bottom:.15em}
+.hubFormRow{display:flex;gap:.55em}
+.hubFormRow .primary{flex:1}
+#createForm{display:grid;gap:.4em;margin-top:.8em;padding-top:.8em;border-top:1px solid #ffffff17}
+#createForm label{display:flex;align-items:center;justify-content:space-between;color:#a9bdcd;font-size:.82em;margin-top:.25em}
+#home .tiny{padding:.5em .8em;background:#ffffff1a;border-radius:.6em}
+#home select{width:100%;min-width:0;min-height:2.95em;appearance:none;-webkit-appearance:none;background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9bccd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .8em center/1.05em;border:1px solid #ffffff26;border-radius:.62em;padding:.62em 2.4em .62em .82em;color:#fff;font:inherit;font-size:.95em;outline:none;cursor:pointer;touch-action:manipulation}
+#home select:focus{border-color:#2de79099;background-color:#ffffff1c}
+#home select option{background:#101a20;color:#fff}
+.hubJoinRow{display:flex;gap:.55em;margin-bottom:.65em}
+.hubJoinRow input{flex:1}
+.hubDivider{display:flex;align-items:center;gap:.7em;color:#7f95a8;font-size:.78em;margin:.85em 0 .55em}
+.hubDivider:before,.hubDivider:after{content:"";flex:1;height:1px;background:#ffffff1c}
+.hubNote{color:#8aa0b2;font-size:.8em;line-height:1.6;margin:.75em 0 0}
+#homeTip{margin-top:.2em;color:#ffd08a;font-size:.9em;text-align:center;min-height:1.2em}
+#homeTip[data-kind="err"]{color:#ff8f84}
+#homeTip[data-kind="ok"]{color:#8ff5cb}
+#room .roomMetaCard{background:#ffffff10;border-radius:.8em;padding:.85em 1em;margin-bottom:.3em}
+#room .roomMetaCard h3{margin:.05em 0 .25em}
+#room .roomMetaRow{display:flex;align-items:center;gap:.7em;padding:.35em 0;font-size:.9em;color:#a9bdcd}
+#room .roomMetaRow b{color:#dffaf0;letter-spacing:.04em}
+#room .roomMetaRow button{margin-left:auto}
+#room .roomMembers{list-style:none;margin:0;padding:0;display:grid;gap:.35em}
+#room .roomMembers li{display:flex;align-items:center;gap:.55em;background:#ffffff0d;border-radius:.55em;padding:.5em .72em;font-size:.92em}
+#room .roomMembers li small{margin-left:auto;color:#8ea4b6;font-size:.82em}
+#room .roomMembers li.me{background:#2de79016;border:1px solid #2de79040}
+.chatLog{height:min(190px,24vh);overflow:auto;background:#00000030;border-radius:.65em;padding:.6em .75em;font-size:.9em;line-height:1.55;touch-action:pan-y;user-select:text;-webkit-user-select:text}
+.chatLog .cm{margin:.12em 0;word-break:break-word}
+.chatLog .cm b{color:#8ff5cb;font-weight:600;margin-right:.35em}
+.chatLog .cs{color:#8ea4b6;font-size:.9em;margin:.12em 0}
+.chatForm{display:flex;gap:.5em;margin:.55em 0 1.1em}
+.chatForm input{flex:1}
+#roomChip{position:absolute;top:calc(var(--top) + 3.15em);left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:.42em;padding:.34em .85em;border-radius:2em;background:#0e1c29d9;border:1px solid #2de7904d;color:#c9f8e4;font-size:.82em;z-index:2;backdrop-filter:blur(8px)}
+#roomChip svg{width:1.15em;height:1.15em}
+.remoteTag{position:absolute;left:0;top:0;transform:translate(-50%,-160%);display:flex;align-items:center;gap:.28em;padding:.12em .5em .12em .38em;border-radius:.6em;background:#0b1723d9;border:1px solid var(--c,#2de79088);color:#e9fff7;font-size:.78em;line-height:1.35;white-space:nowrap;pointer-events:none;will-change:transform;text-shadow:var(--shadow);z-index:1}
+.remoteTag svg{width:1.05em;height:1.05em;color:var(--c,#2de790)}
+.remoteTag i{font-style:normal;color:#9fc3b5;font-size:.86em}
+body.in-lobby #hud{display:none!important}
+@media(max-width:840px){
+ .hubGrid{grid-template-columns:1fr}
+ .roomList{max-height:34vh}
+ #home{padding-top:max(12px,env(safe-area-inset-top))}
+}
 </style>
 <link rel="modulepreload" href="./three.module.js"><link rel="modulepreload" href="./app.js"><link rel="preload" as="image" href="./assets/tex/ground.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/home.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/home-surf.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/atlas.avif" type="image/avif"><link rel="preload" as="image" href="./assets/tex/yard.avif" type="image/avif"></head>
 <body>
@@ -688,6 +773,50 @@ body:has(#overlay.inspect) #lostView{display:none}
   window.gxBoot={stage,paint,fail,finish,recover,part,read};
   stage(0,'正在接收飞行资源');
 })();</script>
+<div id="home" hidden aria-label="联机大厅">
+ <div class="hub">
+  <header class="hubHead">
+   <div class="hubBrand">
+    <span class="hubLogo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-drone"/></svg></span>
+    <div><h1>DJI Neo 2 · 故乡漫游</h1><p>模拟飞行 · 联机大厅</p></div>
+   </div>
+   <button id="srvPill" class="srvPill" data-state="connecting" title="点击重新连接服务器"><i></i><span id="srvText">正在连接服务器…</span><small id="srvRtt"></small></button>
+  </header>
+  <div class="hubUser">
+   <label for="playerName">昵称</label>
+   <input id="playerName" maxlength="24" placeholder="输入你的昵称（最多 24 字）" autocomplete="nickname" spellcheck="false">
+  </div>
+  <div class="hubGrid">
+   <section class="hubCard" aria-label="房间列表">
+    <div class="hubCardHead"><h2>房间列表</h2><span id="roomsMeta"></span><button id="roomRefresh" class="tiny" title="刷新房间列表">刷新</button></div>
+    <div id="roomList" class="roomList"></div>
+   </section>
+   <section class="hubCard" aria-label="创建或加入房间">
+    <div class="hubCardHead"><h2>加入房间</h2></div>
+    <div class="hubJoinRow">
+     <input id="joinCode" maxlength="24" placeholder="输入房间号" autocomplete="off" spellcheck="false">
+     <button id="joinBtn" class="primary">加入</button>
+    </div>
+    <button id="createBtn" class="wide" aria-expanded="false"><b aria-hidden="true" style="font-size:1.25em;line-height:1;font-weight:500">+</b>创建房间</button>
+    <div id="createForm" hidden>
+     <label for="crRoom"><span>房间号（进入房间的凭证）</span><button id="newCode" class="tiny" type="button">随机</button></label>
+     <input id="crRoom" maxlength="24" placeholder="例如：8F3K2A" autocomplete="off" spellcheck="false">
+     <label for="crTitle">房间名称</label>
+     <input id="crTitle" maxlength="24" placeholder="例如：周末夜航" autocomplete="off" spellcheck="false">
+     <label for="crDesc">房间简介</label>
+     <input id="crDesc" maxlength="80" placeholder="选填，一句话介绍这个房间" autocomplete="off" spellcheck="false">
+     <label for="crMax">人数上限</label>
+     <select id="crMax"><option value="2">2 人</option><option value="4">4 人</option><option value="8" selected>8 人</option><option value="12">12 人</option><option value="16">16 人</option></select>
+     <div class="hubFormRow" style="margin-top:.55em"><button id="crCancel" class="tiny" type="button">取消</button><button id="crSubmit" class="primary" type="button">创建并进入</button></div>
+    </div>
+    <div class="hubDivider"><span>或</span></div>
+    <button id="singleBtn" class="wide"><svg aria-hidden="true"><use href="#i-fly"/></svg>单机飞行（不联机）</button>
+    <p class="hubNote">进入房间后，同房间队友的无人机位置和朝向会实时同步显示。服务器闲置时首次连接可能需要等待几秒唤醒。</p>
+   </section>
+  </div>
+  <div id="homeTip" role="status" hidden></div>
+ </div>
+</div>
 <main id="hud">
  <div id="crop"></div><div id="grid" hidden></div><div id="diags" hidden></div><div id="aimDot" hidden></div><div id="shade"></div>
  <svg id="navGuide" style="display:none" viewBox="0 0 24 24" aria-label="返航点在画面外"><path fill="currentColor" stroke="#544408" stroke-width=".7" d="M22 12 3 2l5 10-5 10z"/></svg><canvas id="radar"></canvas>
@@ -702,6 +831,7 @@ body:has(#overlay.inspect) #lostView{display:none}
  <button id="sense" class="compact" title="避障行为"><svg><use href="#i-sense"/></svg><svg class="senseAxes" viewBox="0 0 12 24"><path stroke="none" fill="currentColor" d="M6 0 0 7h4v4h4V7h4zM6 24l-6-7h4v-4h4v4h4z"/></svg><span id="avoidLabel">刹停</span><svg class="chev"><use href="#i-down"/></svg></button>
  <button id="more" title="设置" data-icon="more"></button>
  </div>
+ <button id="roomChip" hidden title="打开联机房间"><svg aria-hidden="true"><use href="#i-wifi"/></svg><span id="roomChipText"></span></button>
  <div id="leftOps">
  <button class="round" id="launch" title="起飞 · 空格" data-icon="fly"></button><span id="launchText">起飞</span>
  </div>
@@ -788,6 +918,7 @@ body:has(#overlay.inspect) #lostView{display:none}
  </div></section>
  <section id="drawer" class="sheet" hidden><header><h2>DJI Neo 2</h2><button data-close data-icon="close"></button></header>
  <div class="sectionBody"><p>故乡漫游 · 竹林家院　·　模拟飞行 DEMO</p>
+ <button class="item" id="drawerRoom"><svg><use href="#i-wifi"/></svg><span id="drawerRoomText">联机大厅</span></button>
  <button class="item" id="drawerMap"><svg><use href="#i-map"/></svg>飞行地图</button>
  <button class="item" id="drawerDrone"><svg><use href="#i-cube"/></svg>查看机身模型</button>
  <button class="item" id="drawerHelp"><svg><use href="#i-key"/></svg>操作说明</button>
@@ -812,6 +943,23 @@ body:has(#overlay.inspect) #lostView{display:none}
  <p>本网页是独立的模拟体验。村庄场景取自故乡漫游（竹林家院），操控与感知有简化。速度上限和带保护罩的续航参考 <a href="https://www.dji.com/uk/neo-2/specs?set_region=GB" target="_blank" rel="noopener">DJI Neo 2 官方规格</a>。平稳挡水平限速设为 3 m/s。</p>
  </div></section>
  <section id="album" class="sheet" hidden><header><h2>本次拍摄</h2><button data-close data-icon="close"></button></header><div class="sectionBody"><p id="albumNote">还没有拍摄内容。点击快门拍照或录像。</p><div id="shots"></div></div></section>
+ <section id="room" class="sheet" hidden>
+ <header><h2 id="roomPanelTitle">联机房间</h2><button data-close data-icon="close"></button></header>
+ <div class="sectionBody">
+  <div class="roomMetaCard">
+   <h3 id="roomName">房间</h3>
+   <p id="roomDesc"></p>
+   <div class="roomMetaRow"><span>房间号</span><b id="roomCode"></b><button id="copyRoom" class="tiny">复制</button></div>
+   <div class="roomMetaRow"><span>人数</span><b id="roomCount"></b></div>
+  </div>
+  <h3>房间成员</h3>
+  <ul id="roomMembers" class="roomMembers"></ul>
+  <h3>房间聊天</h3>
+  <div id="chatLog" class="chatLog"></div>
+  <form id="chatForm" class="chatForm"><input id="chatInput" maxlength="200" placeholder="输入消息…" autocomplete="off"><button class="primary" type="submit">发送</button></form>
+  <button id="leaveRoom" class="wide">退出房间 · 返回大厅</button>
+ </div>
+</section>
  <section id="locator" hidden><canvas id="map" aria-label="故乡漫游地图，可拖动和缩放"></canvas>
  <div id="mapBase">
   <header><button title="返回飞行画面" data-close data-icon="back"></button><h2 id="mapTitle">选择起飞点</h2></header>
