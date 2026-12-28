@@ -579,8 +579,9 @@ body:has(#overlay.inspect) #lostView{display:none}
 .roomItem:active{transform:scale(.985)}
 .roomItem:disabled{opacity:.55}
 .riTop{display:flex;align-items:center;gap:.55em}
-.riTitle{font-weight:650;font-size:.98em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.riCode{margin-left:auto;flex-shrink:0;font-size:.76em;color:#8ff5cb;background:#2de7901c;border:1px solid #2de79045;padding:.12em .55em;border-radius:2em}
+.riTitle{flex:1;min-width:0;font-weight:650;font-size:.98em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.riCode{margin-left:0;flex-shrink:0;font-size:.76em;color:#8ff5cb;background:#2de7901c;border:1px solid #2de79045;padding:.12em .55em;border-radius:2em}
+.riReal{flex-shrink:0;font-size:.72em;color:#ffd08a;background:#ffb4541a;border:1px solid #ffb45455;padding:.1em .52em;border-radius:2em;white-space:nowrap}
 .riDesc{margin:.28em 0 0;color:#a9bdcd;font-size:.84em;line-height:1.5;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .riMeta{display:flex;gap:.85em;margin-top:.4em;color:#8ea4b6;font-size:.8em}
 .riMeta .riJoin{margin-left:auto;color:#7dffcf;font-weight:600}
@@ -588,8 +589,19 @@ body:has(#overlay.inspect) #lostView{display:none}
 .roomEmpty b{display:block;color:#c7d8e6;font-size:1.05em;margin-bottom:.15em}
 .hubFormRow{display:flex;gap:.55em}
 .hubFormRow .primary{flex:1}
-#createForm{display:grid;gap:.4em;margin-top:.8em;padding-top:.8em;border-top:1px solid #ffffff17}
+#createForm{display:grid;gap:.42em;margin-top:.8em;padding-top:.8em;border-top:1px solid #ffffff17}
+#createForm .fgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:.4em .6em}
+#createForm .field{display:flex;flex-direction:column;min-width:0}
+#createForm .field.span2{grid-column:1/-1}
+#createForm .field label{margin-top:0}
+@media(max-width:520px){#createForm .fgrid{grid-template-columns:1fr}#createForm .field.span2{grid-column:auto}}
 #createForm label{display:flex;align-items:center;justify-content:space-between;color:#a9bdcd;font-size:.82em;margin-top:.25em}
+#createForm label.hubCheck{display:flex;align-items:center;justify-content:space-between;gap:.9em;margin-top:.4em;padding:.62em .78em;border:1px solid #ffffff1c;border-radius:.62em;background:#ffffff0a;color:#dbeaf5;font-size:.88em;cursor:pointer;touch-action:manipulation}
+#createForm label.hubCheck:hover{border-color:#2de79055;background:#ffffff10}
+#createForm label.hubCheck span{display:block;min-width:0}
+#createForm label.hubCheck b{display:block;font-weight:600;color:#e4f2fb}
+#createForm label.hubCheck small{display:block;margin-top:.18em;color:#8aa0b2;font-size:.82em;line-height:1.45;font-weight:400}
+#home input[type="checkbox"]{width:1.25em;height:1.25em;min-height:0;flex:none;padding:0;border:0;background:none;accent-color:#2de790;cursor:pointer;box-shadow:none}
 #home .tiny{padding:.5em .8em;background:#ffffff1a;border-radius:.6em}
 #home select{width:100%;min-width:0;min-height:2.95em;appearance:none;-webkit-appearance:none;background:#ffffff12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9bccd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .8em center/1.05em;border:1px solid #ffffff26;border-radius:.62em;padding:.62em 2.4em .62em .82em;color:#fff;font:inherit;font-size:.95em;outline:none;cursor:pointer;touch-action:manipulation}
 #home select:focus{border-color:#2de79099;background-color:#ffffff1c}
@@ -600,6 +612,7 @@ body:has(#overlay.inspect) #lostView{display:none}
 .hubDivider:before,.hubDivider:after{content:"";flex:1;height:1px;background:#ffffff1c}
 .hubNote{color:#8aa0b2;font-size:.8em;line-height:1.6;margin:.75em 0 0}
 #homeTip{margin-top:.2em;color:#ffd08a;font-size:.9em;text-align:center;min-height:1.2em}
+.lockNote{margin:.1em 0 .55em;padding:.5em .72em;border-radius:.55em;background:#ffb4541a;border:1px solid #ffb4544d;color:#ffd9a6;font-size:.82em;line-height:1.55}
 #homeTip[data-kind="err"]{color:#ff8f84}
 #homeTip[data-kind="ok"]{color:#8ff5cb}
 #room .roomMetaCard{background:#ffffff10;border-radius:.8em;padding:.85em 1em;margin-bottom:.3em}
@@ -799,19 +812,22 @@ body.in-lobby #hud{display:none!important}
     </div>
     <button id="createBtn" class="wide" aria-expanded="false"><b aria-hidden="true" style="font-size:1.25em;line-height:1;font-weight:500">+</b>创建房间</button>
     <div id="createForm" hidden>
-     <label for="crRoom"><span>房间号（进入房间的凭证）</span><button id="newCode" class="tiny" type="button">随机</button></label>
-     <input id="crRoom" maxlength="24" placeholder="例如：8F3K2A" autocomplete="off" spellcheck="false">
-     <label for="crTitle">房间名称</label>
-     <input id="crTitle" maxlength="24" placeholder="例如：周末夜航" autocomplete="off" spellcheck="false">
-     <label for="crDesc">房间简介</label>
-     <input id="crDesc" maxlength="80" placeholder="选填，一句话介绍这个房间" autocomplete="off" spellcheck="false">
-     <label for="crMax">人数上限</label>
-     <select id="crMax"><option value="2">2 人</option><option value="4">4 人</option><option value="8" selected>8 人</option><option value="12">12 人</option><option value="16">16 人</option></select>
+     <div class="fgrid">
+      <div class="field"><label for="crRoom"><span>房间号</span><button id="newCode" class="tiny" type="button">随机</button></label>
+      <input id="crRoom" maxlength="24" placeholder="例如：8F3K2A" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="crMax">人数上限</label>
+      <select id="crMax"><option value="2">2 人</option><option value="4">4 人</option><option value="8" selected>8 人</option><option value="12">12 人</option><option value="16">16 人</option></select></div>
+      <div class="field span2"><label for="crTitle">房间名称</label>
+      <input id="crTitle" maxlength="24" placeholder="例如：周末夜航" autocomplete="off" spellcheck="false"></div>
+      <div class="field span2"><label for="crDesc">房间简介</label>
+      <input id="crDesc" maxlength="80" placeholder="选填，一句话介绍这个房间" autocomplete="off" spellcheck="false"></div>
+     </div>
+     <label class="hubCheck" for="crReal"><span><b>开启拟真模式</b><small>模拟操控延迟、图传遮挡与断联；房间创建后不可更改</small></span><input id="crReal" type="checkbox"></label>
      <div class="hubFormRow" style="margin-top:.55em"><button id="crCancel" class="tiny" type="button">取消</button><button id="crSubmit" class="primary" type="button">创建并进入</button></div>
     </div>
     <div class="hubDivider"><span>或</span></div>
     <button id="singleBtn" class="wide"><svg aria-hidden="true"><use href="#i-fly"/></svg>单机飞行（不联机）</button>
-    <p class="hubNote">进入房间后，同房间队友的无人机位置和朝向会实时同步显示。服务器闲置时首次连接可能需要等待几秒唤醒。</p>
+    <p class="hubNote">进入房间后，同房间队友的无人机位置和朝向会实时同步显示。拟真模式在创建房间时设定，进房后不可更改。服务器首次连接可能需要等待几秒唤醒。</p>
    </section>
   </div>
   <div id="homeTip" role="status" hidden></div>
@@ -896,6 +912,7 @@ body.in-lobby #hud{display:none!important}
  <h3>摇杆模式</h3><div id="handChoice" class="choices"><button data-val="2">美国手</button><button data-val="1">日本手</button><button data-val="3">中国手</button></div>
  <p id="axesHelp"></p>
  <div class="row">拟真模式<button id="realism" class="toggle" role="switch" aria-label="拟真模式" aria-checked="false"></button></div>
+ <p id="realLock" class="lockNote" hidden>本房间的拟真模式已在创建时设定，房间内不可更改；退出房间后可切换。</p>
  <p id="realNote">操控延迟随距离和信号质量在 100–300 毫秒间变化。超过 30 米高度后，机载画面每隔 8–20 秒轻微左右摆动，最大偏转 1.5°。</p>
  <div class="row">模拟图传<span id="linkStats">未开启</span></div>
  <p>无遮挡时图传距离约 300 米。隔着 1、2、3 栋楼时，参考距离约 150、100、80 米。楼体厚度和机身姿态会影响信号，连续多重遮挡容易断联。树木和薄障碍物不计入遮挡。</p>
@@ -951,6 +968,7 @@ body.in-lobby #hud{display:none!important}
    <p id="roomDesc"></p>
    <div class="roomMetaRow"><span>房间号</span><b id="roomCode"></b><button id="copyRoom" class="tiny">复制</button></div>
    <div class="roomMetaRow"><span>人数</span><b id="roomCount"></b></div>
+   <div class="roomMetaRow"><span>拟真模式</span><b id="roomReal"></b></div>
   </div>
   <h3>房间成员</h3>
   <ul id="roomMembers" class="roomMembers"></ul>

@@ -7311,7 +7311,7 @@ $('radarToggle').onclick=()=>{radarEnabled=!radarEnabled;sync();radar()};
 $('beepToggle').onclick=()=>{beepEnabled=!beepEnabled;if(!beepEnabled)sfx.hush();sync()};
 $('pads').onclick=()=>{pads=!pads;clearInput();sync()};$('units').onclick=()=>{kph=!kph;sync()};
 for(const [k,id] of Object.entries(guides))$(k).onclick=()=>{$(id).hidden=!$(id).hidden;prefs.write(k,+!$(id).hidden);sync()};
-$('realism').onclick=()=>{realism=!realism;prefs.write('real',+realism);clearInput();resetBuffet();radio.update(0);sync();telemetry()};
+$('realism').onclick=()=>{if(hub.st.room){toast('拟真模式由房间创建时设定，房间内不可更改');return}realism=!realism;prefs.write('real',+realism);clearInput();resetBuffet();radio.update(0);sync();telemetry()};
 $('gimbalRate').oninput=()=>{rateLimit=+$('gimbalRate').value;$('rateVal').textContent=rateLimit+'°/s';prefs.write('rate',rateLimit)};
 $('angle').oninput=()=>{gimbal=+$('angle').value;$('angleVal').textContent=gimbal+'°'};
 $('centerGimbal').onclick=()=>{gimbal=0;sync()};
@@ -8336,7 +8336,7 @@ function hubRandomCode(){
 
 const hub={
  st:{status:'idle',rtt:null,players:0,rooms:[],room:null,info:null,members:[],memberList:[],myId:null,myName:'',legacy:false,error:'',chat:[]},
- socket:null,authed:false,closedByUs:false,retries:0,reconnectTimer:0,pingTimer:0,listTimer:0,challengeSeen:false,pending:false,desired:null,offlineNotified:false,
+ socket:null,authed:false,closedByUs:false,retries:0,reconnectTimer:0,pingTimer:0,listTimer:0,challengeSeen:false,pending:false,desired:null,offlineNotified:false,prevLocalRealism:null,realismLocked:false,
  remotes:new Map(),listeners:new Set(),
  on(fn){this.listeners.add(fn)},
  emit(type,data){for(const fn of this.listeners){try{fn(type,data)}catch(e){console.error('[hub]',e)}}},
@@ -8382,7 +8382,7 @@ const hub={
    case 'room':{
     const prev=this.st.room;
     this.st.room=m.room;
-    this.st.info={room:m.room,title:m.title||m.room,desc:m.desc||'',max:Number(m.max)||8,owner:m.owner||'',createdAt:Number(m.createdAt)||0};
+    this.st.info={room:m.room,title:m.title||m.room,desc:m.desc||'',max:Number(m.max)||8,owner:m.owner||'',createdAt:Number(m.createdAt)||0,realism:typeof m.realism==='boolean'?m.realism:undefined};
     this.st.members=Array.isArray(m.members)?m.members:[];
     this.st.memberList=Array.isArray(m.memberList)?m.memberList:this.st.members.map(n=>({id:n,name:n}));
     if(m.you){this.st.myId=m.you.id;this.st.myName=m.you.name||this.st.myName}
@@ -8429,7 +8429,7 @@ const hub={
   }
  },
  pushChat(entry){this.st.chat.push(entry);if(this.st.chat.length>120)this.st.chat.shift();this.emit('chat')},
- sendJoin(d){return this.send({type:'join',room:d.room,name:d.name,info:{title:d.title||d.room,desc:d.desc||'',max:d.max||8}})},
+ sendJoin(d){return this.send({type:'join',room:d.room,name:d.name,info:{title:d.title||d.room,desc:d.desc||'',max:d.max||8,realism:!!d.realism}})},
  join(opts){
   this.pending=true;this.st.error='';this.desired={...opts};
   if(this.st.status==='online'&&this.authed){this.sendJoin(this.desired)}
@@ -8473,6 +8473,7 @@ const hub={
   let r=this.remotes.get(key);
   if(!r){if(this.remotes.size>=24)return;r=makeRemote(key,name);this.remotes.set(key,r)}
   r.lastSeen=now;
+  if(typeof data.s==='string')r.state=data.s;
   if(name&&r.name!==name){r.name=name;const b=r.label.querySelector('b');if(b)b.textContent=name}
   const x=Number(data.x),y=Number(data.y),z=Number(data.z);
   if(!Number.isFinite(x)||!Number.isFinite(z))return;
@@ -8495,31 +8496,38 @@ const hub={
  clearRemotes(){for(const k of [...this.remotes.keys()])this.removeRemote(k)},
 };
 
-/* --- 队友无人机标记 --- */
-const remoteBodyMat=new T.MeshStandardMaterial({color:0x313b48,roughness:.6,metalness:.2});
-const remoteRotorMat=new T.MeshBasicMaterial({color:0xbfe8dc,transparent:true,opacity:.32,depthWrite:false});
-const remoteBeamMat=new T.MeshBasicMaterial({color:0x2de790,transparent:true,opacity:.28,depthWrite:false});
-const remoteRingMat=new T.MeshBasicMaterial({color:0x2de790,transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false});
-const remoteAccentMats=new Map();
-const rgBody=new T.BoxGeometry(.13,.042,.19),rgArm=new T.BoxGeometry(.30,.014,.022),rgRotor=new T.CylinderGeometry(.075,.075,.005,18),rgLed=new T.SphereGeometry(.016,8,8),rgBeam=new T.CylinderGeometry(.009,.009,1,6),rgRing=new T.RingGeometry(.27,.35,26);
-function remoteAccent(color){let m=remoteAccentMats.get(color);if(!m){m=new T.MeshBasicMaterial({color,toneMapped:false});remoteAccentMats.set(color,m)}return m}
+/* --- 队友无人机：复用游戏内置的 Neo 2 模型（克隆共享几何与材质） --- */
+let remoteProto=null;
+function remoteProtoDrone(){
+ if(!remoteProto){remoteProto=makeDrone(T)}
+ return remoteProto;
+}
+const remoteBeamMats=new Map(),remoteRingMats=new Map();
+const rgBeam=new T.CylinderGeometry(.009,.009,1,6),rgRing=new T.RingGeometry(.30,.38,28);
+function remoteBeamMat(color){let m=remoteBeamMats.get(color);if(!m){m=new T.MeshBasicMaterial({color,transparent:true,opacity:.26,depthWrite:false});remoteBeamMats.set(color,m)}return m}
+function remoteRingMat(color){let m=remoteRingMats.get(color);if(!m){m=new T.MeshBasicMaterial({color,transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false});remoteRingMats.set(color,m)}return m}
 function makeRemote(key,name){
  let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))>>>0;
- const color=HUB_COLORS[h%HUB_COLORS.length],accent=remoteAccent(color);
+ const color=HUB_COLORS[h%HUB_COLORS.length];
  const root=new T.Group();root.name='teammate';
- const body=new T.Mesh(rgBody,remoteBodyMat);root.add(body);
- for(const a of [Math.PI/4,-Math.PI/4]){const arm=new T.Mesh(rgArm,accent);arm.rotation.y=a;arm.position.y=.004;root.add(arm)}
- for(const [x,z] of [[.105,.105],[.105,-.105],[-.105,.105],[-.105,-.105]]){const rotor=new T.Mesh(rgRotor,remoteRotorMat);rotor.position.set(x,.028,z);root.add(rotor)}
- const led=new T.Mesh(rgLed,accent);led.position.set(0,.012,-.105);root.add(led);
- const beam=new T.Mesh(rgBeam,remoteBeamMat);beam.frustumCulled=false;root.add(beam);
- const ring=new T.Mesh(rgRing,remoteRingMat);ring.rotation.x=-Math.PI/2;root.add(ring);
+ const modelRoot=remoteProtoDrone().root.clone(true);
+ const rotorParts=[];
+ modelRoot.traverse(o=>{
+  if(o.isGroup&&/^Rotor_(front|rear)_(left|right)$/.test(o.name||'')){
+   const front=o.name.includes('_front_'),left=o.name.includes('_left');
+   rotorParts.push({part:o,base:o.rotation.y,dir:front===left?1:-1});
+  }
+ });
+ root.add(modelRoot);
+ const beam=new T.Mesh(rgBeam,remoteBeamMat(color));beam.frustumCulled=false;root.add(beam);
+ const ring=new T.Mesh(rgRing,remoteRingMat(color));ring.rotation.x=-Math.PI/2;root.add(ring);
  root.visible=false;scene.add(root);
  const label=document.createElement('div');label.className='remoteTag';label.style.setProperty('--c',color);
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('aria-hidden','true');
  const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#i-drone');svg.append(use);
  const b=document.createElement('b');b.textContent=name||'队友';const i=document.createElement('i');i.textContent='';
  label.append(svg,b,i);label.style.display='none';($('hud')||document.body).append(label);
- return {key,name,color,root,label,beam,ring,cur:null,tgt:null,spawned:false,lastSeen:performance.now(),lastText:0};
+ return {key,name,color,root,rotorParts,rotors:0,spin:0,state:'ground',label,beam,ring,cur:null,tgt:null,spawned:false,lastSeen:performance.now(),lastText:0};
 }
 const hubTmpVec=new T.Vector3();
 let hubFrameLast=performance.now();
@@ -8537,6 +8545,10 @@ function hubFrame(now){
   r.root.visible=true;
   r.root.position.set(r.cur.x,r.cur.y+.0254,r.cur.z);
   r.root.rotation.set(r.cur.p,-r.cur.yaw,r.cur.r,'YXZ');
+  const power=(r.state==='flying'||r.state==='takingoff'||r.state==='landing'||r.state==='returning')?.86:0;
+  r.rotors+=(power-r.rotors)*(1-Math.exp(-dt*7));
+  r.spin=(r.spin+dt*r.rotors*90)%(Math.PI*2);
+  for(const rp of r.rotorParts)rp.part.rotation.y=rp.base+r.spin*rp.dir;
   let gy=spawn.y;try{gy=city.groundAt(r.cur.x,r.cur.z);if(!Number.isFinite(gy))gy=0}catch{}
   const h=Math.max(.06,(r.cur.y+.0254)-gy);
   r.beam.position.set(0,-h/2-.02,0);r.beam.scale.set(1,h,1);
@@ -8580,7 +8592,7 @@ function hubSrvRender(){
 function hubRoomsRender(){
  const box=$('roomList'),meta=$('roomsMeta');if(!box)return;
  const s=hub.st.status;
- const sig=JSON.stringify([s,hub.st.legacy,hub.st.players,hub.st.rooms.map(r=>[r.room,r.title,r.desc,r.max,r.count,r.owner])]);
+ const sig=JSON.stringify([s,hub.st.legacy,hub.st.players,hub.st.rooms.map(r=>[r.room,r.title,r.desc,r.max,r.realism?1:0,r.count,r.owner])]);
  if(box.dataset.sig===sig)return;
  box.dataset.sig=sig;box.textContent='';meta.textContent='';
  const empty=(title,note)=>{
@@ -8598,11 +8610,13 @@ function hubRoomsRender(){
  for(const r of rooms){
   const count=Number(r.count)||0,max=Number(r.max)||8,full=count>=max;
   const btn=document.createElement('button');btn.type='button';btn.className='roomItem';btn.disabled=full;
-  btn.dataset.room=String(r.room||'');btn.dataset.title=String(r.title||r.room||'');btn.dataset.desc=String(r.desc||'');btn.dataset.max=String(max);
+  btn.dataset.room=String(r.room||'');btn.dataset.title=String(r.title||r.room||'');btn.dataset.desc=String(r.desc||'');btn.dataset.max=String(max);btn.dataset.realism=r.realism?'1':'0';
   const top=document.createElement('div');top.className='riTop';
   const title=document.createElement('span');title.className='riTitle';title.textContent=r.title||r.room;
+  if(r.realism){const rb=document.createElement('span');rb.className='riReal';rb.textContent='拟真';top.append(title,rb)}
   const code=document.createElement('span');code.className='riCode';code.textContent='#'+(r.room||'');
-  top.append(title,code);btn.append(top);
+  if(!r.realism)top.append(title);
+  top.append(code);btn.append(top);
   if(r.desc){const d=document.createElement('p');d.className='riDesc';d.textContent=r.desc;btn.append(d)}
   const metaEl=document.createElement('div');metaEl.className='riMeta';
   const owner=document.createElement('span');owner.textContent='房主 '+(r.owner||'—');
@@ -8613,14 +8627,23 @@ function hubRoomsRender(){
 }
 function hubChipRender(){
  const chip=$('roomChip');if(!chip)return;
- const on=!!hub.st.room&&!lobbyOpen;chip.hidden=!on;
- if(on){
+ const inRoom=!!hub.st.room&&!lobbyOpen;
+ const single=!hub.st.room&&!lobbyOpen;
+ chip.hidden=!(inRoom||single);
+ const use=chip.querySelector('use');
+ if(single){
+  chip.title='返回主页';chip.classList.add('home');
+  if(use)use.setAttribute('href','#i-home');
+  $('roomChipText').textContent='返回主页';
+ }else if(inRoom){
   const info=hub.st.info||{};
+  chip.title='打开联机房间';chip.classList.remove('home');
+  if(use)use.setAttribute('href','#i-wifi');
   const n=(hub.st.memberList&&hub.st.memberList.length)||(hub.st.members&&hub.st.members.length)||1;
   const state=hub.st.status==='online'?`${n}人${hub.st.rtt!=null?' · '+hub.st.rtt+'ms':''}`:`重连中 · ${n}人`;
   $('roomChipText').textContent=`联机 · ${info.title||hub.st.room} · ${state}`;
  }
- const dr=$('drawerRoomText');if(dr)dr.textContent=hub.st.room?'联机房间':'联机大厅';
+ const dr=$('drawerRoomText');if(dr)dr.textContent=hub.st.room?'联机房间':'返回主页';
 }
 function hubRoomPanelRender(){
  if(!hub.st.room)return;
@@ -8631,6 +8654,8 @@ function hubRoomPanelRender(){
  $('roomCode').textContent=hub.st.room;
  const list=(hub.st.memberList&&hub.st.memberList.length)?hub.st.memberList:(hub.st.members||[]).map(n=>({id:null,name:n}));
  $('roomCount').textContent=`${list.length} / ${info.max||8} 人`;
+ const rr=$('roomReal');
+ if(rr){const rv=hubRoomRealismValue();rr.textContent=rv===null?'未同步（旧版服务器）':(rv?'开启 · 房间内不可更改':'关闭 · 房间内不可更改');rr.style.color=rv?'#ffd08a':''}
  const ul=$('roomMembers');ul.textContent='';
  for(const p of list){
   const li=document.createElement('li');
@@ -8669,13 +8694,14 @@ function hubJoin(room,info){
  hub.pending=true;hub.st.myName=name;hub.st.error='';
  hubSetTip(hub.st.status==='online'?'正在进入房间…':'正在连接服务器，连接成功后自动进入房间…');
  hubBusyRender();
- hub.join({room,name,title:(info&&info.title)||room,desc:(info&&info.desc)||'',max:Number(info&&info.max)||8});
+ hub.join({room,name,title:(info&&info.title)||room,desc:(info&&info.desc)||'',max:Number(info&&info.max)||8,realism:!!(info&&info.realism),localReal:!!(info&&info.localReal)});
 }
 function hubToggleCreate(open){
  $('createForm').hidden=!open;
  $('createBtn').setAttribute('aria-expanded',String(open));
  if(open){
   if(!$('crRoom').value.trim())$('crRoom').value=hubRandomCode();
+  if($('crReal'))$('crReal').checked=!!realism;
   hubSetTip('');
   $('crTitle').focus();
  }
@@ -8688,9 +8714,33 @@ function hubCreateSubmit(){
  const title=$('crTitle').value.trim().slice(0,24)||room;
  const desc=$('crDesc').value.trim().slice(0,80);
  const max=Number($('crMax').value)||8;
- hubJoin(room,{title,desc,max});
+ const real=!!$('crReal')?.checked;
+ hubJoin(room,{title,desc,max,realism:real,localReal:true});
+}
+function hubRoomRealismValue(){
+ const info=hub.st.info;
+ if(info&&typeof info.realism==='boolean')return info.realism;
+ if(hub.desired&&hub.desired.localReal)return !!hub.desired.realism;
+ return null;
+}
+function hubApplyRoomRealism(){
+ const on=hubRoomRealismValue();
+ if(on===null)return null;
+ hub.realismLocked=true;
+ if(hub.prevLocalRealism===null)hub.prevLocalRealism=!!realism;
+ if(realism!==on){realism=on;clearInput();resetBuffet();radio.update(0);sync();telemetry()}
+ const lock=$('realLock');if(lock)lock.hidden=false;
+ return on;
+}
+function hubRestoreLocalRealism(){
+ if(!hub.realismLocked)return;
+ hub.realismLocked=false;
+ const prev=hub.prevLocalRealism;hub.prevLocalRealism=null;
+ if(typeof prev==='boolean'&&realism!==prev){realism=prev;clearInput();resetBuffet();radio.update(0);sync();telemetry()}
+ const lock=$('realLock');if(lock)lock.hidden=true;
 }
 function hubOpen(){
+ hubRestoreLocalRealism();
  lobbyOpen=true;document.body.classList.add('in-lobby');
  $('home').hidden=false;
  hubSrvRender();hubRoomsRender();hubChatRender();hubRoomPanelRender();hubChipRender();hubBusyRender();
@@ -8700,6 +8750,7 @@ function hubOpen(){
 }
 function hubEnterSingle(){
  const name=hubEnsureName();if(!name)return;
+ hubRestoreLocalRealism();
  hub.pending=false;hub.desired=null;
  lobbyOpen=false;document.body.classList.remove('in-lobby');
  $('home').hidden=true;hubSetTip('');
@@ -8712,8 +8763,9 @@ function hubEnterRoomFromLobby(){
  $('home').hidden=true;hubSetTip('');
  hubToggleCreate(false);
  hubChipRender();hubRoomPanelRender();hubChatRender();hubBusyRender();
+ const real=hubApplyRoomRealism();
  openMap();
- toast('已进入房间：'+((hub.st.info&&hub.st.info.title)||hub.st.room));
+ toast('已进入房间：'+((hub.st.info&&hub.st.info.title)||hub.st.room)+(real===null?'':real?' · 拟真模式已开启':' · 拟真模式已关闭'));
 }
 function hubLeaveToHub(){
  const wasFlying=!onGround();
@@ -8748,7 +8800,7 @@ function hubBindUI(){
  $('roomList').addEventListener('click',e=>{
   const btn=e.target&&e.target.closest?e.target.closest('.roomItem'):null;
   if(!btn||btn.disabled)return;
-  hubJoin(btn.dataset.room,{title:btn.dataset.title,desc:btn.dataset.desc,max:Number(btn.dataset.max)||8});
+  hubJoin(btn.dataset.room,{title:btn.dataset.title,desc:btn.dataset.desc,max:Number(btn.dataset.max)||8,realism:btn.dataset.realism==='1'});
  });
  $('copyRoom').onclick=async()=>{
   const code=hub.st.room||'';if(!code)return;
@@ -8764,7 +8816,7 @@ function hubBindUI(){
   else toast('消息发送失败，正在重连…');
  });
  $('leaveRoom').onclick=hubLeaveToHub;
- $('roomChip').onclick=()=>showPanel('room');
+ $('roomChip').onclick=()=>{if(hub.st.room)showPanel('room');else hubLobbyFromGame()};
  $('drawerRoom').onclick=()=>{if(hub.st.room)showPanel('room');else hubLobbyFromGame()};
  $('playerName').addEventListener('change',()=>{const n=hubNameInput();if(n)prefs.write('name',n)});
  window.addEventListener('keydown',e=>{
@@ -8793,7 +8845,7 @@ hub.on((type,data)=>{
  }else if(type==='chat'){
   hubChatRender();
  }else if(type==='room'){
-  if(data&&data.left){hubBusyRender();hubChipRender();return}
+  if(data&&data.left){hubRestoreLocalRealism();hubBusyRender();hubChipRender();return}
   hub.pending=false;hubBusyRender();hubSetTip('');
   hubChipRender();hubRoomPanelRender();hubChatRender();
   if(lobbyOpen&&hub.st.room)hubEnterRoomFromLobby();
